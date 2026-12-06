@@ -1,0 +1,248 @@
+#include <unity.h>
+#include <initializer_list>
+#include "controller.h"
+
+namespace {
+constexpr int64_t Day = 20793;
+constexpr int64_t Turn = Day * DaySeconds - BuenosAiresOffset + 390 * 60;
+
+Schedule recorded;
+bool allowSave;
+int saves;
+uint8_t zone;
+uint32_t dayAtFirstValve;
+Controller *active;
+
+bool save(const Schedule &value) {
+    ++saves;
+    if (!allowSave) return false;
+    recorded = value;
+    return true;
+}
+
+void outputs(uint8_t value) {
+    if (value == 1) dayAtFirstValve = recorded.lastDay;
+    zone = value;
+}
+
+Schedule enabled() {
+    Schedule program;
+    program.enabled = 1;
+    program.zone1 = program.zone2 = 1;
+    return program;
+}
+
+void tick(uint32_t ms, int64_t wall, bool correction = false) {
+    active->tick(ms, wall, correction);
+}
+
+void startAutomatic(Controller &irrigation, uint32_t start = 1000) {
+    active = &irrigation;
+    tick(start - 100, Turn - 1);
+    tick(start, Turn);
+    TEST_ASSERT_EQUAL(1, zone);
+}
+
+void offlineSequenceAndGap() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    TEST_ASSERT_EQUAL(Day, dayAtFirstValve);
+    tick(60999, InvalidTime);
+    TEST_ASSERT_EQUAL(1, zone);
+    tick(61000, InvalidTime);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Gap), static_cast<int>(irrigation.phase()));
+    tick(61999, InvalidTime);
+    TEST_ASSERT_EQUAL(0, zone);
+    tick(62000, InvalidTime);
+    TEST_ASSERT_EQUAL(2, zone);
+    tick(122000, InvalidTime);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(1, saves);
+}
+
+void defaultsPausedAndManualAllowed() {
+    Controller irrigation({}, save, outputs);
+    irrigation.tick(0, Turn - 1);
+    irrigation.tick(1000, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(InvalidTime, irrigation.nextTurn());
+    TEST_ASSERT_EQUAL(static_cast<int>(Result::Ok),
+                      static_cast<int>(irrigation.apply(parseCommand("/manual 2 1"), 1100, InvalidTime)));
+    TEST_ASSERT_EQUAL(2, zone);
+    TEST_ASSERT_EQUAL(static_cast<int>(Result::Busy),
+                      static_cast<int>(irrigation.apply(parseCommand("/manual 1 1"), 1200, Turn)));
+    irrigation.tick(61100, InvalidTime);
+    TEST_ASSERT_EQUAL(0, zone);
+}
+
+void stopRetainsModePausePersists() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    irrigation.apply(parseCommand("/detener"), 1200, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(1, recorded.enabled);
+    irrigation.apply(parseCommand("/manual 2 1"), 1300, Turn);
+    irrigation.apply(parseCommand("/apagar"), 1400, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(0, recorded.enabled);
+    Controller reboot(recorded, save, outputs);
+    reboot.tick(1, Turn + DaySeconds - 1);
+    reboot.tick(2, Turn + DaySeconds);
+    TEST_ASSERT_EQUAL(0, zone);
+}
+
+void manualOverlapSkipsAutomatic() {
+    Controller irrigation(enabled(), save, outputs);
+    irrigation.tick(0, Turn - 60);
+    irrigation.apply(parseCommand("/manual 2 1"), 1, Turn - 60);
+    irrigation.tick(60001, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(0, saves);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+}
+
+void invalidRtcBlocksAndRecoverySkipsMinute() {
+    Controller irrigation(enabled(), save, outputs);
+    irrigation.tick(0, InvalidTime);
+    TEST_ASSERT_EQUAL(InvalidTime, irrigation.nextTurn());
+    irrigation.tick(1000, Turn + 1, true);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+}
+
+void rebootInScheduledMinute() {
+    for (int seconds : {0, 1, 59}) {
+        Controller irrigation(enabled(), save, outputs);
+        irrigation.tick(0, Turn + seconds);
+        irrigation.tick(1000, Turn + seconds + 1);
+        TEST_ASSERT_EQUAL(0, zone);
+        TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+    }
+}
+
+void resetDuringCycle() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    outputs(0); // El setup apaga los GPIO antes de cargar la configuración guardada.
+    Controller reboot(recorded, save, outputs);
+    reboot.tick(0, Turn + 10);
+    reboot.tick(100, Turn - 1, true);
+    reboot.tick(1100, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, reboot.nextTurn());
+    reboot.tick(2000, Turn + DaySeconds - 1, true);
+    reboot.tick(3000, Turn + DaySeconds);
+    TEST_ASSERT_EQUAL(1, zone);
+    TEST_ASSERT_EQUAL(Day + 1, recorded.lastDay);
+}
+
+void failsClosedIfStartCannotBeSaved() {
+    Controller irrigation(enabled(), save, outputs);
+    allowSave = false;
+    irrigation.tick(0, Turn - 1);
+    irrigation.tick(1000, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_TRUE(irrigation.storageError());
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+    allowSave = true;
+    irrigation.tick(1200, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+}
+
+void correctionAndMissedTurns() {
+    Controller irrigation(enabled(), save, outputs);
+    irrigation.tick(0, Turn - 10);
+    irrigation.tick(1000, Turn + 1, true);
+    TEST_ASSERT_EQUAL(0, zone);
+    irrigation.tick(3000, Turn + DaySeconds + 10);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds * 2, irrigation.nextTurn());
+}
+
+void enableAndProgramUseNextFutureTurn() {
+    Controller irrigation({}, save, outputs);
+    irrigation.apply(parseCommand("/activar"), 0, Turn);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+    irrigation.apply(parseCommand("/programar 06:31 10 15"), 1000, Turn + 59);
+    TEST_ASSERT_EQUAL(Turn + 60, irrigation.nextTurn());
+    irrigation.apply(parseCommand("/programar 06:32 3 4"), 2000, Turn + 120);
+    TEST_ASSERT_EQUAL(Turn + 120 + DaySeconds, irrigation.nextTurn());
+    TEST_ASSERT_EQUAL(1, recorded.enabled);
+    TEST_ASSERT_EQUAL(3, recorded.zone1);
+    TEST_ASSERT_EQUAL(4, recorded.zone2);
+}
+
+void runKeepsOriginalDurationsAcrossMillisWrap() {
+    const uint32_t start = UINT32_MAX - 500;
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation, start);
+    irrigation.apply(parseCommand("/programar 06:30 10 12"), start + 100, Turn);
+    tick(start + 60000, Turn + 60);
+    TEST_ASSERT_EQUAL(0, zone);
+    tick(start + 61000, Turn + 61);
+    TEST_ASSERT_EQUAL(2, zone);
+    tick(start + 121000, Turn + 121);
+    TEST_ASSERT_EQUAL(0, zone);
+}
+
+void authorizationAndFreshness() {
+    constexpr int64_t empty[MaxUsers]{};
+    constexpr int64_t users[MaxUsers]{123456789012LL, 987654321123LL};
+    TEST_ASSERT_TRUE(authorized(true, users[0], users));
+    TEST_ASSERT_TRUE(authorized(true, users[1], users));
+    TEST_ASSERT_FALSE(authorized(true, 5, users));
+    TEST_ASSERT_FALSE(authorized(false, users[0], users));
+    TEST_ASSERT_FALSE(authorized(true, 0, users));
+    TEST_ASSERT_FALSE(authorized(true, users[0], empty));
+    TEST_ASSERT_TRUE(fresh(Turn - 30, Turn));
+    TEST_ASSERT_FALSE(fresh(Turn - 31, Turn));
+    TEST_ASSERT_FALSE(fresh(Turn + 1, Turn));
+    TEST_ASSERT_FALSE(fresh(Turn, InvalidTime));
+    TEST_ASSERT_FALSE(fresh(0, Turn));
+}
+
+void parseStrictInput() {
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/programar 7:00 1 2").action));
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/programar 24:00 1 2").action));
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/manual 1 61").action));
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/manual 1 0").action));
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/apagar extra").action));
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::Manual), static_cast<int>(parseCommand("/manual 1 60").action));
+    int64_t id;
+    TEST_ASSERT_TRUE(parseUserId("9223372036854775807", id));
+    TEST_ASSERT_EQUAL(INT64_MAX, id);
+    TEST_ASSERT_FALSE(parseUserId("9223372036854775808", id));
+    TEST_ASSERT_FALSE(parseUserId("0", id));
+    TEST_ASSERT_TRUE(parseUserId("", id));
+    TEST_ASSERT_EQUAL(0, id);
+}
+}
+
+void setUp() {
+    recorded = {};
+    allowSave = true;
+    saves = 0;
+    zone = 0;
+    dayAtFirstValve = 0;
+}
+
+void tearDown() {}
+
+int main() {
+    UNITY_BEGIN();
+    RUN_TEST(offlineSequenceAndGap);
+    RUN_TEST(defaultsPausedAndManualAllowed);
+    RUN_TEST(stopRetainsModePausePersists);
+    RUN_TEST(manualOverlapSkipsAutomatic);
+    RUN_TEST(invalidRtcBlocksAndRecoverySkipsMinute);
+    RUN_TEST(rebootInScheduledMinute);
+    RUN_TEST(resetDuringCycle);
+    RUN_TEST(failsClosedIfStartCannotBeSaved);
+    RUN_TEST(correctionAndMissedTurns);
+    RUN_TEST(enableAndProgramUseNextFutureTurn);
+    RUN_TEST(runKeepsOriginalDurationsAcrossMillisWrap);
+    RUN_TEST(authorizationAndFreshness);
+    RUN_TEST(parseStrictInput);
+    return UNITY_END();
+}
