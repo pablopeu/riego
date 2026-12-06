@@ -203,6 +203,12 @@ void handleRequest(uint32_t now, int64_t scheduleTime) {
             case Action::Invalid:
                 snprintf(reply.text, sizeof(reply.text), "Comando o valores inválidos. Consultá /ayuda.");
                 break;
+            case Action::Program: {
+                constexpr char saved[] = "Horario guardado.\n";
+                memcpy(reply.text, saved, sizeof(saved) - 1);
+                statusText(reply.text + sizeof(saved) - 1, sizeof(reply.text) - sizeof(saved) + 1, now, scheduleTime);
+                break;
+            }
             default:
                 statusText(reply.text, sizeof(reply.text), now, scheduleTime);
                 break;

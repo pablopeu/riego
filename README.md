@@ -82,7 +82,7 @@ Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preco
 
 ## Comandos
 
-Mandá `/menu` en el chat privado del bot para mostrar los botones. **Riego manual** te pide zona y minutos. **Programar horario** te pide la hora y los minutos de cada zona. Respondé al mensaje del bot dentro de los tres minutos. Los demás botones de riego ejecutan la acción al tocarlos.
+Mandá `/menu` en el chat privado del bot para mostrar los botones. Tocá **Programar horario** y escribí en el chat, por ejemplo, `06:30 12 8` para guardar las 06:30 con 12 minutos en la zona 1 y 8 en la zona 2. Para **Riego manual**, escribí `1 5` si querés regar la zona 1 durante cinco minutos. Tenés tres minutos para enviar los datos o podés tocar **Cancelar**. Los demás botones de riego ejecutan la acción al tocarlos.
 
 El administrador también tiene **Agregar usuario**, que abre el selector de usuarios de Telegram. La persona seleccionada puede abrir el bot y enviar `/menu` una vez autorizada. Si preferís usar el ID, sigue disponible `/agregar_usuario`. [Teclados de Telegram](https://core.telegram.org/bots/api#replykeyboardmarkup)
 

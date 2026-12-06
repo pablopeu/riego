@@ -13,17 +13,13 @@ Command command(const char *text) {
     return parseCommand(text);
 }
 
-Command promptCommand(const char *text, const char *prompt, int64_t promptDate, int64_t now) {
-    if (promptDate <= 0 || promptDate > now || now - promptDate > 180) return {};
+bool Entry::active(uint32_t now) const {
+    return input != Input::None && now - opened <= 180000;
+}
 
-    const char *prefix;
-    if (std::strcmp(prompt, ManualPrompt) == 0) {
-        prefix = "/manual";
-    } else if (std::strcmp(prompt, ProgramPrompt) == 0) {
-        prefix = "/programar";
-    } else {
-        return {};
-    }
+Command Entry::command(const char *text, uint32_t now) const {
+    if (!active(now)) return {};
+    const char *prefix = input == Input::Manual ? "/manual" : "/programar";
     char line[64];
     const int length = std::snprintf(line, sizeof(line), "%s %s", prefix, text);
     if (length < 0 || static_cast<size_t>(length) >= sizeof(line)) return {};

@@ -284,27 +284,28 @@ void telegramButtonsReuseExistingCommands() {
     TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), action("1 5"));
 }
 
-void telegramPromptAcceptsOnlyRecentRepliesWithValidParameters() {
-    const auto manual = TelegramMenu::promptCommand("1 5", TelegramMenu::ManualPrompt, Turn - 180, Turn);
+void telegramEntryAcceptsPlainTextForThePendingAction() {
+    constexpr uint32_t started = UINT32_MAX - 10;
+    TelegramMenu::Entry manualEntry{1, TelegramMenu::Input::Manual, started};
+    const auto manual = manualEntry.command("1 5", started + 180000);
     TEST_ASSERT_EQUAL(static_cast<int>(Action::Manual), static_cast<int>(manual.action));
     TEST_ASSERT_EQUAL(1, manual.first);
     TEST_ASSERT_EQUAL(5, manual.second);
 
-    const auto program = TelegramMenu::promptCommand("06:30 12 8", TelegramMenu::ProgramPrompt, Turn, Turn);
+    TelegramMenu::Entry programEntry{2, TelegramMenu::Input::Program, started};
+    const auto program = programEntry.command("06:30 12 8", started);
     TEST_ASSERT_EQUAL(static_cast<int>(Action::Program), static_cast<int>(program.action));
     TEST_ASSERT_EQUAL(390, program.minute);
     TEST_ASSERT_EQUAL(12, program.first);
     TEST_ASSERT_EQUAL(8, program.second);
 
     const auto invalid = static_cast<int>(Action::Invalid);
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(
-        TelegramMenu::promptCommand("1 5", TelegramMenu::ManualPrompt, Turn - 181, Turn).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(
-        TelegramMenu::promptCommand("1 5", TelegramMenu::ManualPrompt, Turn + 1, Turn).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(
-        TelegramMenu::promptCommand("1 5", TelegramMenu::Status, Turn, Turn).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(
-        TelegramMenu::promptCommand("2 61", TelegramMenu::ManualPrompt, Turn, Turn).action));
+    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("1 5", started + 180001).action));
+    TEST_ASSERT_EQUAL(invalid, static_cast<int>(programEntry.command("1 5", started).action));
+    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("2 61", started).action));
+    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("06:30 12 8", started).action));
+    programEntry.input = TelegramMenu::Input::None;
+    TEST_ASSERT_EQUAL(invalid, static_cast<int>(programEntry.command("06:30 12 8", started).action));
 }
 
 void portalDnsReturnsLocalIpv4() {
@@ -360,7 +361,7 @@ int main() {
     RUN_TEST(onlyFirstAuthorizedUserCanAddUsers);
     RUN_TEST(addUserCommandAcceptsOnlyOnePositiveId);
     RUN_TEST(telegramButtonsReuseExistingCommands);
-    RUN_TEST(telegramPromptAcceptsOnlyRecentRepliesWithValidParameters);
+    RUN_TEST(telegramEntryAcceptsPlainTextForThePendingAction);
     RUN_TEST(portalDnsReturnsLocalIpv4);
     RUN_TEST(portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress);
     return UNITY_END();

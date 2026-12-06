@@ -3,7 +3,7 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
-#include <cstdlib>
+#include <array>
 #include <ctime>
 #include "portal.h"
 #include "telegram_ca.h"
@@ -52,14 +52,18 @@ public:
         ready_ = false;
         cursor_ = 0;
         lastPoll_ = 0;
+        entries_.fill({});
         xQueueReset(replies);
     }
 
     void process(uint32_t now) {
         if (!telegramEnabled(config_) || !validUtc(time(nullptr))) return;
         if (now - lastPoll_ < 1500) return;
+        if (ready_ && (now - lastUpdate_ >= ForgetCursorAfter ||
+                       now - lastSuccessfulPoll_ >= CommandLifetime * 1000)) {
+            reset();
+        }
         lastPoll_ = now;
-        if (ready_ && now - lastUpdate_ >= ForgetCursorAfter) reset();
 
         JsonDocument filter;
         filter["ok"] = true;
@@ -73,10 +77,6 @@ public:
         message["from"]["is_bot"] = true;
         message["users_shared"]["request_id"] = true;
         message["users_shared"]["users"][0]["user_id"] = true;
-        message["reply_to_message"]["date"] = true;
-        message["reply_to_message"]["text"] = true;
-        message["reply_to_message"]["from"]["id"] = true;
-        message["reply_to_message"]["from"]["is_bot"] = true;
 
         JsonDocument body;
         body["offset"] = ready_ ? cursor_ : -1;
@@ -86,17 +86,16 @@ public:
 
         JsonDocument response;
         if (!call(config_, "getUpdates", body, filter, response)) {
-            reset();
             lastPoll_ = millis();
             return;
         }
 
         const JsonArrayConst result = response["result"].as<JsonArrayConst>();
         if (result.isNull()) {
-            reset();
             lastPoll_ = millis();
             return;
         }
+        lastSuccessfulPoll_ = millis();
         const JsonObjectConst update = result[0];
         const int64_t id = update["update_id"] | int64_t{0};
         if (id > 0 && id >= cursor_) {
@@ -108,6 +107,7 @@ public:
         if (!ready_) {
             lastUpdate_ = millis();
             ready_ = true;
+            Serial.println("Telegram conectado");
         }
 
         Reply reply;
@@ -148,15 +148,17 @@ private:
         return !error && (response["ok"] | false);
     }
 
-    void sendMessage(int64_t chat, int64_t sender, const char *text, bool requestReply = false) {
+    bool sendMessage(int64_t chat, int64_t sender, const char *text, bool editing = false) {
         JsonDocument body;
         body["chat_id"] = chat;
         body["text"] = text;
         auto markup = body["reply_markup"].to<JsonObject>();
-        if (requestReply) {
-            markup["force_reply"] = true;
+        auto keyboard = markup["keyboard"].to<JsonArray>();
+        if (editing) {
+            auto row = keyboard.add<JsonArray>();
+            row.add(TelegramMenu::Cancel);
+            row.add(TelegramMenu::Stop);
         } else {
-            auto keyboard = markup["keyboard"].to<JsonArray>();
             const char *rows[][2] = {
                 {TelegramMenu::Status, TelegramMenu::Stop},
                 {TelegramMenu::Manual, TelegramMenu::Program},
@@ -176,13 +178,28 @@ private:
                 button["request_users"]["user_is_bot"] = false;
                 button["request_users"]["max_quantity"] = 1;
             }
-            markup["resize_keyboard"] = true;
-            markup["is_persistent"] = true;
         }
+        markup["resize_keyboard"] = true;
+        markup["is_persistent"] = !editing;
+        if (editing) markup["input_field_placeholder"] = "Escribí los datos acá";
         JsonDocument filter;
         filter["ok"] = true;
         JsonDocument response;
-        call(config_, "sendMessage", body, filter, response);
+        if (call(config_, "sendMessage", body, filter, response)) return true;
+        Serial.println("Telegram: no se pudo enviar una respuesta.");
+        return false;
+    }
+
+    TelegramMenu::Entry &entryFor(int64_t sender) {
+        // Solo entran remitentes autorizados y la lista admite la misma cantidad de entradas.
+        for (auto &entry : entries_) {
+            if (entry.sender == sender || entry.sender == 0) {
+                entry.sender = sender;
+                return entry;
+            }
+        }
+        entries_.front() = {sender};
+        return entries_.front();
     }
 
     const char *addUser(int64_t sender, int64_t id) {
@@ -229,30 +246,55 @@ private:
 
         const char *text = message["text"] | "";
         if (!*text) return;
-        if (strcmp(text, TelegramMenu::Manual) == 0) {
-            sendMessage(chatId, sender, TelegramMenu::ManualPrompt, true);
+        auto &entry = entryFor(sender);
+        const uint32_t received = millis();
+        if (strcmp(text, TelegramMenu::Cancel) == 0 || strcmp(text, "/cancelar") == 0) {
+            entry.input = TelegramMenu::Input::None;
+            sendMessage(chatId, sender, "Operación cancelada.");
             return;
         }
-        if (strcmp(text, TelegramMenu::Program) == 0) {
-            sendMessage(chatId, sender, TelegramMenu::ProgramPrompt, true);
+
+        TelegramMenu::Input input = TelegramMenu::Input::None;
+        if (strcmp(text, TelegramMenu::Manual) == 0 || strcmp(text, "/manual") == 0) {
+            input = TelegramMenu::Input::Manual;
+        } else if (strcmp(text, TelegramMenu::Program) == 0 || strcmp(text, "/programar") == 0) {
+            input = TelegramMenu::Input::Program;
+        }
+        if (input != TelegramMenu::Input::None) {
+            entry.input = TelegramMenu::Input::None;
+            const char *prompt = input == TelegramMenu::Input::Manual ?
+                                 TelegramMenu::ManualPrompt : TelegramMenu::ProgramPrompt;
+            if (sendMessage(chatId, sender, prompt, true)) {
+                entry = {sender, input, millis()};
+            }
             return;
         }
+
         auto command = TelegramMenu::command(text);
-        if (command.action == Action::Invalid) {
-            const auto replyTo = message["reply_to_message"];
-            const auto source = replyTo["from"];
-            const int64_t botId = std::strtoll(config_.token, nullptr, 10);
-            if (botId > 0 && (source["is_bot"] | false) && (source["id"] | int64_t{0}) == botId) {
-                command = TelegramMenu::promptCommand(text, replyTo["text"] | "",
-                                                      replyTo["date"] | int64_t{0}, now);
+        if (command.action == Action::Invalid && *text != '/' && entry.input != TelegramMenu::Input::None) {
+            if (!entry.active(received)) {
+                entry.input = TelegramMenu::Input::None;
+                sendMessage(chatId, sender, "Venció la espera. Volvé a tocar Programar horario o Riego manual.");
+                return;
+            }
+            command = entry.command(text, received);
+            if (command.action == Action::Invalid) {
+                const char *hint = entry.input == TelegramMenu::Input::Manual ?
+                    "Usá una zona (1 o 2) y minutos (1 a 60). Ejemplo: 1 5." :
+                    "Usá hora HH:MM y dos duraciones de 1 a 60 minutos. Ejemplo: 06:30 12 8.";
+                sendMessage(chatId, sender, hint, true);
+                return;
             }
         }
+        entry.input = TelegramMenu::Input::None;
         if (command.action == Action::AddUser) {
             sendMessage(chatId, sender, addUser(sender, command.userId));
             return;
         }
-        Request request{command, chatId, sender, sent, millis()};
-        xQueueSend(requests, &request, 0);
+        Request request{command, chatId, sender, sent, received};
+        if (xQueueSend(requests, &request, 0) != pdTRUE) {
+            sendMessage(chatId, sender, "El controlador está ocupado. Volvé a enviar la orden.");
+        }
     }
 
     NetworkConfig &config_;
@@ -261,6 +303,8 @@ private:
     int64_t cursor_ = 0;
     uint32_t lastUpdate_ = 0;
     uint32_t lastPoll_ = 0;
+    uint32_t lastSuccessfulPoll_ = 0;
+    std::array<TelegramMenu::Entry, MaxUsers> entries_{};
 };
 
 void connect(const NetworkConfig &config) {
