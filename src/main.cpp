@@ -174,13 +174,14 @@ void statusText(char *buffer, size_t size, uint32_t now, int64_t scheduleTime) {
              next, active, controller->storageError() ? "\nError al guardar en NVS" : "");
 }
 
-void handleRequest(uint32_t now, int64_t scheduleTime) {
+void handleRequest(int64_t scheduleTime) {
     Request request;
     if (xQueueReceive(requests, &request, 0) != pdTRUE) return;
+    const uint32_t now = millis();
     if (now - request.received > 1000) return;
     const int64_t messageTime = ntpSeen ? time(nullptr) : scheduleTime;
     if (!fresh(request.sent, messageTime)) return;
-    Reply reply{request.chat, request.sender, {}};
+    Reply reply{request.chat, request.sender, now, {}};
     const auto result = controller->apply(request.command, now, scheduleTime);
     if (result == Result::StorageError) {
         snprintf(reply.text, sizeof(reply.text), request.command.action == Action::Pause ?
@@ -268,7 +269,7 @@ void loop() {
     const bool corrected = updateClock(now);
     const uint32_t current = millis();
     controller->tick(current, utc, corrected);
-    if (requests) handleRequest(current, utc);
+    if (requests) handleRequest(utc);
     static char line[16];
     static size_t length = 0;
     static bool overflow = false;

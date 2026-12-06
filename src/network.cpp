@@ -18,6 +18,9 @@
 namespace {
 constexpr uint8_t WifiLed = 27;
 constexpr uint32_t ForgetCursorAfter = 6UL * 24 * 60 * 60 * 1000;
+constexpr uint32_t ReplyLifetime = 30000;
+constexpr uint32_t ReplyRetryDelay = 1000;
+constexpr uint8_t ReplyAttempts = 3;
 
 NetworkConfig loadConfig(Preferences &storage) {
     NetworkConfig config;
@@ -53,7 +56,36 @@ public:
         cursor_ = 0;
         lastPoll_ = 0;
         entries_.fill({});
+    }
+
+    void discardReplies() {
+        pendingReply_ = {};
         xQueueReset(replies);
+    }
+
+    void sendQueuedReply() {
+        if (!telegramEnabled(config_) || !validUtc(time(nullptr))) return;
+        if (pendingReply_.chat == 0) {
+            if (xQueueReceive(replies, &pendingReply_, 0) != pdTRUE) return;
+            attempts_ = 0;
+        }
+
+        const uint32_t now = millis();
+        if (now - pendingReply_.created >= ReplyLifetime ||
+            !authorized(true, pendingReply_.sender, config_.users)) {
+            pendingReply_ = {};
+            return;
+        }
+        if (attempts_ && now - lastReplyAttempt_ < ReplyRetryDelay) return;
+
+        ++attempts_;
+        const bool sent = sendMessage(pendingReply_.chat, pendingReply_.sender, pendingReply_.text);
+        lastReplyAttempt_ = millis();
+        if (sent) {
+            Serial.printf("Telegram: respuesta enviada (%lu ms en cola).\n",
+                          static_cast<unsigned long>(lastReplyAttempt_ - pendingReply_.created));
+        }
+        if (sent || attempts_ >= ReplyAttempts) pendingReply_ = {};
     }
 
     void process(uint32_t now) {
@@ -108,11 +140,6 @@ public:
             lastUpdate_ = millis();
             ready_ = true;
             Serial.println("Telegram conectado");
-        }
-
-        Reply reply;
-        if (xQueueReceive(replies, &reply, 0) == pdTRUE) {
-            sendMessage(reply.chat, reply.sender, reply.text);
         }
     }
 
@@ -305,6 +332,9 @@ private:
     uint32_t lastPoll_ = 0;
     uint32_t lastSuccessfulPoll_ = 0;
     std::array<TelegramMenu::Entry, MaxUsers> entries_{};
+    Reply pendingReply_{};
+    uint32_t lastReplyAttempt_ = 0;
+    uint8_t attempts_ = 0;
 };
 
 void connect(const NetworkConfig &config) {
@@ -356,6 +386,7 @@ void networkTask(void *) {
                 connect(config);
                 xQueueReset(requests);
                 telegram.reset();
+                telegram.discardReplies();
                 Serial.println("Configuración de Wi-Fi y Telegram borrada.");
             }
             if (!config.needsSetup()) {
@@ -393,10 +424,12 @@ void networkTask(void *) {
                     portal.stop();
                     connect(config);
                     telegram.reset();
+                    telegram.discardReplies();
                 }
             }
         } else if (connected) {
-            telegram.process(now);
+            telegram.sendQueuedReply();
+            telegram.process(millis());
         }
         delay(20);
     }

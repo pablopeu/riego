@@ -16,6 +16,7 @@ struct Request {
 struct Reply {
     int64_t chat;
     int64_t sender;
+    uint32_t created;
     char text[512];
 };
 
