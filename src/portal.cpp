@@ -1,6 +1,9 @@
 #include "portal.h"
+#include "portal_dns.h"
 #include <WiFi.h>
+#include <esp_netif.h>
 #include <esp_system.h>
+#include <dhcpserver/dhcpserver.h>
 
 namespace {
 constexpr char PageTop[] = R"HTML(<!doctype html>
@@ -33,13 +36,45 @@ button:active{background:#0c3c2b}
 <main><h1>Configurar Riego Allende</h1>)HTML";
 
 constexpr char PortalSsid[] = "Riego Allende";
+constexpr uint8_t Address[] = {192, 168, 4, 1};
+constexpr char PortalUrl[] = "http://192.168.4.1/";
+
+bool offerLocalDns(IPAddress address) {
+    auto *netif = esp_netif_get_handle_from_ifkey("WIFI_AP_DEF");
+    if (!netif) return false;
+    const auto stopped = esp_netif_dhcps_stop(netif);
+    if (stopped != ESP_OK && stopped != ESP_ERR_ESP_NETIF_DHCP_ALREADY_STOPPED) return false;
+    esp_netif_dns_info_t dns{};
+    dns.ip.type = ESP_IPADDR_TYPE_V4;
+    dns.ip.u_addr.ip4.addr = static_cast<uint32_t>(address);
+    uint8_t offer = OFFER_DNS;
+    const auto dnsResult = esp_netif_set_dns_info(netif, ESP_NETIF_DNS_MAIN, &dns);
+    const auto offerResult = esp_netif_dhcps_option(netif, ESP_NETIF_OP_SET,
+                                                  ESP_NETIF_DOMAIN_NAME_SERVER, &offer, sizeof(offer));
+    const auto started = esp_netif_dhcps_start(netif);
+    return dnsResult == ESP_OK && offerResult == ESP_OK && started == ESP_OK;
+}
 }
 
 Portal::Portal(NetworkConfig &config, Preferences &storage) : config_(config), storage_(storage) {
-    server_.on("/", HTTP_GET, [this] { if (checkInterface()) form(); });
+    server_.on("/", HTTP_GET, [this] {
+        if (!checkInterface()) return;
+        const String host = server_.hostHeader();
+        const String ip = WiFi.softAPIP().toString();
+        if (host.isEmpty() || host == ip || host == ip + ":80") {
+            form();
+        } else {
+            redirect();
+        }
+    });
     server_.on("/guardar", HTTP_POST, [this] { if (checkInterface()) save(); });
     server_.onNotFound([this] {
-        if (checkInterface()) server_.send(404, "text/plain", "Abrí http://192.168.4.1/");
+        if (!checkInterface()) return;
+        if (server_.method() == HTTP_GET || server_.method() == HTTP_HEAD) {
+            redirect();
+        } else {
+            server_.send(404, "text/plain", "Ruta desconocida.");
+        }
     });
 }
 
@@ -49,7 +84,15 @@ bool Portal::start() {
     esp_fill_random(random, sizeof(random));
     for (size_t i = 0; i < sizeof(random); ++i) snprintf(nonce_ + i * 2, 3, "%02x", random[i]);
 
-    if (!WiFi.softAP(PortalSsid, nullptr, 1, false, 2)) return false;
+    const IPAddress address(Address);
+    if (!WiFi.softAPConfig(address, address, IPAddress(255, 255, 255, 0)) ||
+        !WiFi.softAP(PortalSsid, nullptr, 1, false, 2)) {
+        WiFi.softAPdisconnect(true);
+        return false;
+    }
+    const bool dnsReady = dns_.begin(address, 53);
+    const bool advertised = dnsReady && offerLocalDns(address);
+    if (!advertised) Serial.println("Aviso: detección automática del portal no disponible.");
     server_.begin();
     opened_ = millis();
     active_ = true;
@@ -59,10 +102,35 @@ bool Portal::start() {
 }
 
 void Portal::stop() {
+    dns_.stop();
     server_.stop();
     WiFi.softAPdisconnect(true);
     active_ = false;
     Serial.println("Portal cerrado");
+}
+
+void Portal::process() {
+    const int pending = dns_.parsePacket();
+    if (pending > 0) {
+        uint8_t packet[512];
+        if (static_cast<size_t>(pending) <= sizeof(packet) &&
+            dns_.read(packet, pending) == pending) {
+            const size_t length = portalDnsReply(packet, pending, sizeof(packet), Address);
+            if (length && dns_.beginPacket(dns_.remoteIP(), dns_.remotePort())) {
+                dns_.write(packet, length);
+                dns_.endPacket();
+            }
+        } else {
+            dns_.flush();
+        }
+    }
+    server_.handleClient();
+}
+
+void Portal::redirect() {
+    server_.sendHeader("Location", PortalUrl);
+    server_.sendHeader("Cache-Control", "no-store");
+    server_.send(302, "text/plain", "Configurá Riego Allende en http://192.168.4.1/");
 }
 
 bool Portal::takeSave() {

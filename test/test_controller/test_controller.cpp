@@ -2,6 +2,7 @@
 #include <initializer_list>
 #include "controller.h"
 #include "network_config.h"
+#include "portal_dns.h"
 
 namespace {
 constexpr int64_t Day = 20793;
@@ -229,6 +230,29 @@ void portalRequiresBothSettingsMissing() {
     config.ssid[0] = '\0';
     TEST_ASSERT_FALSE(config.needsSetup());
 }
+
+void portalDnsReturnsLocalIpv4() {
+    constexpr uint8_t address[] = {192, 168, 4, 1};
+    uint8_t query[64] = {0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+                         4, 't', 'e', 's', 't', 0, 0, 1, 0, 1};
+    const size_t length = portalDnsReply(query, 22, sizeof(query), address);
+    TEST_ASSERT_EQUAL_UINT(38, length);
+    TEST_ASSERT_EQUAL_HEX8(0x81, query[2]);
+    TEST_ASSERT_EQUAL_HEX8(1, query[7]);
+    TEST_ASSERT_EQUAL_HEX8(0xc0, query[22]);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(address, query + length - 4, 4);
+}
+
+void portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress() {
+    constexpr uint8_t address[] = {192, 168, 4, 1};
+    uint8_t query[] = {0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+                       4, 't', 'e', 's', 't', 0, 0, 28, 0, 1};
+    for (size_t i = 0; i < sizeof(query); ++i) {
+        TEST_ASSERT_EQUAL_UINT(0, portalDnsReply(query, i, sizeof(query), address));
+    }
+    TEST_ASSERT_EQUAL_UINT(sizeof(query), portalDnsReply(query, sizeof(query), sizeof(query), address));
+    TEST_ASSERT_EQUAL_HEX8(0, query[7]);
+}
 }
 
 void setUp() {
@@ -257,5 +281,7 @@ int main() {
     RUN_TEST(authorizationAndFreshness);
     RUN_TEST(parseStrictInput);
     RUN_TEST(portalRequiresBothSettingsMissing);
+    RUN_TEST(portalDnsReturnsLocalIpv4);
+    RUN_TEST(portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress);
     return UNITY_END();
 }

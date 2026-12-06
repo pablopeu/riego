@@ -27,7 +27,7 @@ Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispos
 ## Portal de configuración
 
 1. Conectá la placa por USB y reiniciala con EN. Si todavía no tiene Wi-Fi ni token del bot configurados, el ESP32 abre la red **Riego Allende** sin contraseña.
-2. Desde el celular, conectate a **Riego Allende** y abrí [http://192.168.4.1/](http://192.168.4.1/). Si el teléfono advierte que la red no tiene internet, elegí mantener la conexión.
+2. Desde el celular, conectate a **Riego Allende** y tocá la notificación para iniciar sesión en la red. Si no aparece, mantené la conexión aunque el teléfono avise que no hay internet y escribí [http://192.168.4.1/](http://192.168.4.1/) en el navegador.
 3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
 4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
 5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los relés en banco, enviá `/activar`.

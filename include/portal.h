@@ -2,6 +2,7 @@
 
 #include <Preferences.h>
 #include <WebServer.h>
+#include <WiFiUdp.h>
 #include "device.h"
 
 class Portal {
@@ -12,10 +13,11 @@ public:
     bool active() const { return active_; }
     bool expired(uint32_t now) const { return now - opened_ >= 600000; }
     bool takeSave();
-    void process() { server_.handleClient(); }
+    void process();
 
 private:
     bool checkInterface();
+    void redirect();
     void form(int status = 200, const char *error = "");
     void save();
     void headers();
@@ -23,6 +25,7 @@ private:
     NetworkConfig &config_;
     Preferences &storage_;
     WebServer server_{80};
+    WiFiUDP dns_;
     char nonce_[33]{};
     uint32_t opened_ = 0;
     bool active_ = false;
