@@ -8,12 +8,14 @@ enum class SetupRequest : uint8_t { Open, Clear };
 struct Request {
     Command command;
     int64_t chat;
+    int64_t sender;
     int64_t sent;
     uint32_t received;
 };
 
 struct Reply {
     int64_t chat;
+    int64_t sender;
     char text[512];
 };
 

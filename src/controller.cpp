@@ -81,7 +81,7 @@ Command parseCommand(const char *text) {
         if (is("/activar")) return {Action::Enable};
         if (is("/apagar")) return {Action::Pause};
         if (is("/detener")) return {Action::Stop};
-        if (is("/ayuda") || is("/start")) return {Action::Help};
+        if (is("/ayuda") || is("/start") || is("/menu")) return {Action::Help};
     }
     if (is("/agregar_usuario")) {
         const char *endId = arg;

@@ -82,6 +82,10 @@ Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preco
 
 ## Comandos
 
+Mandá `/menu` en el chat privado del bot para mostrar los botones. **Riego manual** te pide zona y minutos. **Programar horario** te pide la hora y los minutos de cada zona. Respondé al mensaje del bot dentro de los tres minutos. Los demás botones de riego ejecutan la acción al tocarlos.
+
+El administrador también tiene **Agregar usuario**, que abre el selector de usuarios de Telegram. La persona seleccionada puede abrir el bot y enviar `/menu` una vez autorizada. Si preferís usar el ID, sigue disponible `/agregar_usuario`. [Teclados de Telegram](https://core.telegram.org/bots/api#replykeyboardmarkup)
+
 | Comando | Acción |
 | --- | --- |
 | `/estado` | Muestra modo automático, reloj, horario, minutos, próximo turno y riego en curso. |
@@ -91,6 +95,7 @@ Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preco
 | `/manual 1 5` | Arranca la zona 1 durante cinco minutos si no hay un ciclo en curso. |
 | `/detener` | Corta el ciclo y conserva el modo automático o pausado. |
 | `/agregar_usuario 123456789` | Agrega y guarda un ID autorizado, hasta un máximo de cinco usuarios en total. Solo el administrador puede usarlo. |
+| `/menu` | Muestra el teclado de botones y la ayuda. |
 | `/ayuda` | Muestra comandos y ejemplos. |
 
 El administrador es el primer ID de la lista, haya salido del portal o de la plantilla de fábrica. Los IDs agregados por Telegram quedan al final y mantienen sus permisos tras reiniciar. Los demás usuarios autorizados pueden seguir usando los comandos de riego.

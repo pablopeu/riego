@@ -3,9 +3,11 @@
 #include <Preferences.h>
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
+#include <cstdlib>
 #include <ctime>
 #include "portal.h"
 #include "telegram_ca.h"
+#include "telegram_menu.h"
 
 #if __has_include("secrets.h")
 #include "secrets.h"
@@ -69,6 +71,12 @@ public:
         message["chat"]["type"] = true;
         message["from"]["id"] = true;
         message["from"]["is_bot"] = true;
+        message["users_shared"]["request_id"] = true;
+        message["users_shared"]["users"][0]["user_id"] = true;
+        message["reply_to_message"]["date"] = true;
+        message["reply_to_message"]["text"] = true;
+        message["reply_to_message"]["from"]["id"] = true;
+        message["reply_to_message"]["from"]["is_bot"] = true;
 
         JsonDocument body;
         body["offset"] = ready_ ? cursor_ : -1;
@@ -104,7 +112,7 @@ public:
 
         Reply reply;
         if (xQueueReceive(replies, &reply, 0) == pdTRUE) {
-            sendMessage(reply.chat, reply.text);
+            sendMessage(reply.chat, reply.sender, reply.text);
         }
     }
 
@@ -140,10 +148,37 @@ private:
         return !error && (response["ok"] | false);
     }
 
-    void sendMessage(int64_t chat, const char *text) {
+    void sendMessage(int64_t chat, int64_t sender, const char *text, bool requestReply = false) {
         JsonDocument body;
         body["chat_id"] = chat;
         body["text"] = text;
+        auto markup = body["reply_markup"].to<JsonObject>();
+        if (requestReply) {
+            markup["force_reply"] = true;
+        } else {
+            auto keyboard = markup["keyboard"].to<JsonArray>();
+            const char *rows[][2] = {
+                {TelegramMenu::Status, TelegramMenu::Stop},
+                {TelegramMenu::Manual, TelegramMenu::Program},
+                {TelegramMenu::Enable, TelegramMenu::Pause},
+            };
+            for (const auto &buttons : rows) {
+                auto row = keyboard.add<JsonArray>();
+                row.add(buttons[0]);
+                row.add(buttons[1]);
+            }
+            auto lastRow = keyboard.add<JsonArray>();
+            lastRow.add(TelegramMenu::Help);
+            if (config_.isAdmin(sender)) {
+                auto button = lastRow.add<JsonObject>();
+                button["text"] = TelegramMenu::AddUser;
+                button["request_users"]["request_id"] = TelegramMenu::ShareUserRequest;
+                button["request_users"]["user_is_bot"] = false;
+                button["request_users"]["max_quantity"] = 1;
+            }
+            markup["resize_keyboard"] = true;
+            markup["is_persistent"] = true;
+        }
         JsonDocument filter;
         filter["ok"] = true;
         JsonDocument response;
@@ -180,14 +215,43 @@ private:
         if ((from["is_bot"] | true) || !authorized(strcmp(type, "private") == 0, sender, config_.users)) return;
         const int64_t chatId = chat["id"] | int64_t{0};
         const int64_t sent = message["date"] | int64_t{0};
-        const char *text = message["text"] | "";
-        if (chatId <= 0 || !*text || !fresh(sent, time(nullptr))) return;
-        const auto command = parseCommand(text);
-        if (command.action == Action::AddUser) {
-            sendMessage(chatId, addUser(sender, command.userId));
+        const int64_t now = time(nullptr);
+        if (chatId <= 0 || !fresh(sent, now)) return;
+
+        const auto shared = message["users_shared"];
+        if ((shared["request_id"] | 0) == TelegramMenu::ShareUserRequest) {
+            const auto users = shared["users"].as<JsonArrayConst>();
+            if (users.size() == 1) {
+                sendMessage(chatId, sender, addUser(sender, users[0]["user_id"] | int64_t{0}));
+            }
             return;
         }
-        Request request{command, chatId, sent, millis()};
+
+        const char *text = message["text"] | "";
+        if (!*text) return;
+        if (strcmp(text, TelegramMenu::Manual) == 0) {
+            sendMessage(chatId, sender, TelegramMenu::ManualPrompt, true);
+            return;
+        }
+        if (strcmp(text, TelegramMenu::Program) == 0) {
+            sendMessage(chatId, sender, TelegramMenu::ProgramPrompt, true);
+            return;
+        }
+        auto command = TelegramMenu::command(text);
+        if (command.action == Action::Invalid) {
+            const auto replyTo = message["reply_to_message"];
+            const auto source = replyTo["from"];
+            const int64_t botId = std::strtoll(config_.token, nullptr, 10);
+            if (botId > 0 && (source["is_bot"] | false) && (source["id"] | int64_t{0}) == botId) {
+                command = TelegramMenu::promptCommand(text, replyTo["text"] | "",
+                                                      replyTo["date"] | int64_t{0}, now);
+            }
+        }
+        if (command.action == Action::AddUser) {
+            sendMessage(chatId, sender, addUser(sender, command.userId));
+            return;
+        }
+        Request request{command, chatId, sender, sent, millis()};
         xQueueSend(requests, &request, 0);
     }
 

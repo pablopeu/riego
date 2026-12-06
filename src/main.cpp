@@ -180,7 +180,7 @@ void handleRequest(uint32_t now, int64_t scheduleTime) {
     if (now - request.received > 1000) return;
     const int64_t messageTime = ntpSeen ? time(nullptr) : scheduleTime;
     if (!fresh(request.sent, messageTime)) return;
-    Reply reply{request.chat, {}};
+    Reply reply{request.chat, request.sender, {}};
     const auto result = controller->apply(request.command, now, scheduleTime);
     if (result == Result::StorageError) {
         snprintf(reply.text, sizeof(reply.text), request.command.action == Action::Pause ?
