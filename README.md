@@ -2,7 +2,13 @@
 
 Controlador de dos zonas para reemplazar un Rain Bird E-Class. Arranca con el automático pausado en una instalación nueva. El horario es de Buenos Aires (UTC−3). Con un DS3231 válido, el automático funciona aunque se caigan el Wi-Fi o Telegram.
 
-Consultá el [esquema de baja tensión y el mapa de borneras](docs/cableado.md) antes de conectar las válvulas.
+## Circuito de baja tensión
+
+![Circuito de 24 VCA con el fusible, los contactos normalmente abiertos y el común de las dos válvulas](docs/img/circuito-valvulas.svg)
+
+![Alimentación de 5 V, conexiones del DS3231, interfaz de los relés y LED Wi-Fi](docs/img/circuito-control.svg)
+
+Los diagramas muestran las conexiones desde el secundario aislado. Antes de conectar las válvulas, verificá la fuente, los niveles de entrada del módulo y el estado de los contactos durante el arranque. [Mapa de borneras y pruebas de banco](docs/cableado.md)
 
 ## Compilar y cargar
 

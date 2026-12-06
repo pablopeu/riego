@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="496" viewBox="0 0 1080 496" role="img" aria-labelledby="title desc">
+  <title id="title">Circuito de válvulas de 24 VCA</title>
+  <desc id="desc">El secundario aislado alimenta el común C por la rama A. La rama B pasa por un fusible a los COM de los dos relés. Cada contacto normalmente abierto alimenta la válvula de su zona.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
+    .title { font-size: 30px; font-weight: 700; }
+    .label { font-size: 17px; font-weight: 700; }
+    .small { font-size: 14px; fill: #425865; }
+    .pin { font-size: 14px; font-weight: 700; }
+  </style>
+  <rect width="1080" height="496" rx="18" fill="#f4f8f8"/>
+  <text class="title" x="40" y="55">Circuito de válvulas de 24 VCA</text>
+  <text class="small" x="40" y="83">Desde el secundario aislado del transformador</text>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="157" width="203" height="142" rx="10"/>
+  <text class="label" x="61" y="195">Secundario</text>
+  <text class="label" x="61" y="218">aislado</text>
+  <text class="small" x="61" y="250">24 VCA nominales</text>
+  <text class="pin" x="218" y="207">A</text>
+  <text class="pin" x="218" y="275">B</text>
+
+  <path fill="none" stroke="#076d62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M243 202H276V126H990V382M930 229H990M930 382H990"/>
+  <circle cx="990" cy="229" r="4.5" fill="#076d62"/>
+  <circle cx="990" cy="382" r="4.5" fill="#076d62"/>
+  <text class="label" x="734" y="113" fill="#076d62">C · común de campo</text>
+
+  <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M243 270H317M432 270H479V229H521M479 270V382H521"/>
+  <circle cx="479" cy="270" r="4.5" fill="#9e4526"/>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="317" y="251" width="115" height="38" rx="6"/>
+  <text class="pin" x="374.5" y="276" text-anchor="middle">Fusible</text>
+  <text class="small" x="374.5" y="311" text-anchor="middle">Rama de válvulas</text>
+
+  <g>
+    <text class="label" x="521" y="181">Relé 1</text>
+    <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M521 229H559"/>
+    <path fill="none" stroke="#425865" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M559 229L615 207M639 229H747"/>
+    <circle cx="559" cy="229" r="4" fill="#425865"/>
+    <circle cx="639" cy="229" r="4" fill="#425865"/>
+    <text class="pin" x="541" y="256">COM1</text>
+    <text class="pin" x="627" y="256">NO1</text>
+    <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="747" y="198" width="183" height="62" rx="8"/>
+    <text class="label" x="838.5" y="225" text-anchor="middle">Válvula 1</text>
+    <text class="small" x="838.5" y="247" text-anchor="middle">Solenoide de 24 VCA</text>
+  </g>
+  <g transform="translate(0 153)">
+    <text class="label" x="521" y="181">Relé 2</text>
+    <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M521 229H559"/>
+    <path fill="none" stroke="#425865" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M559 229L615 207M639 229H747"/>
+    <circle cx="559" cy="229" r="4" fill="#425865"/>
+    <circle cx="639" cy="229" r="4" fill="#425865"/>
+    <text class="pin" x="541" y="256">COM2</text>
+    <text class="pin" x="627" y="256">NO2</text>
+    <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="747" y="198" width="183" height="62" rx="8"/>
+    <text class="label" x="838.5" y="225" text-anchor="middle">Válvula 2</text>
+    <text class="small" x="838.5" y="247" text-anchor="middle">Solenoide de 24 VCA</text>
+  </g>
+
+  <text class="small" x="40" y="450">A y B también alimentan la fuente regulada de 5 V por una derivación con protección propia.</text>
+  <text class="small" x="40" y="474">Los bornes NC, MV y los contactos de los canales 3 y 4 quedan libres.</text>
+</svg>

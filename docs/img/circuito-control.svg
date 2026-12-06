@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="654" viewBox="0 0 1080 654" role="img" aria-labelledby="title desc">
+  <title id="title">Alimentación y señales del ESP32</title>
+  <desc id="desc">La fuente regulada alimenta el ESP32 y el módulo de relés a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 25 y 26 van por una interfaz habilitada hacia IN1 e IN2. GPIO 27 controla el LED con resistencia en serie.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
+    .title { font-size: 30px; font-weight: 700; }
+    .label { font-size: 17px; font-weight: 700; }
+    .small { font-size: 14px; fill: #425865; }
+    .pin { font-size: 14px; font-weight: 700; }
+  </style>
+  <rect width="1080" height="654" rx="18" fill="#f4f8f8"/>
+  <text class="title" x="40" y="55">Alimentación y señales del ESP32</text>
+  <text class="small" x="40" y="83">Vista de conexiones por bornes y GPIO</text>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="119" width="257" height="97" rx="10"/>
+  <text class="label" x="60" y="152">Fuente regulada</text>
+  <text class="small" x="60" y="176">Entrada CA desde A y B</text>
+  <text class="small" x="60" y="197">Con protección propia</text>
+  <text class="pin" x="268" y="157" text-anchor="end">+5 V</text>
+  <text class="pin" x="268" y="189" text-anchor="end">GND</text>
+  <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 153H351M297 185H351"/>
+  <rect x="351" y="119" width="689" height="97" rx="10" fill="#fbf4ef" stroke="#d4ae9e" stroke-width="1.5"/>
+  <text class="pin" x="373" y="158">+5 V</text>
+  <text class="small" x="455" y="158">5V/VIN del ESP32 y alimentación del módulo de relés</text>
+  <text class="pin" x="373" y="190">GND</text>
+  <text class="small" x="455" y="190">Retorno común de fuente, ESP32, DS3231, interfaz y módulo</text>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="244" width="257" height="313" rx="10"/>
+  <text class="label" x="60" y="278">ESP32 clásico</text>
+  <text class="small" x="60" y="301">DevKit de 38 pines</text>
+  <text class="pin" x="272" y="326" text-anchor="end">3V3</text>
+  <text class="pin" x="272" y="356" text-anchor="end">GPIO 21</text>
+  <text class="pin" x="272" y="386" text-anchor="end">GPIO 22</text>
+  <text class="pin" x="272" y="454" text-anchor="end">GPIO 25</text>
+  <text class="pin" x="272" y="484" text-anchor="end">GPIO 26</text>
+  <text class="pin" x="272" y="543" text-anchor="end">GPIO 27</text>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="568" y="244" width="472" height="154" rx="10"/>
+  <text class="label" x="706" y="279">RTC DS3231 con pila</text>
+  <text class="small" x="706" y="310">Pull-ups de SDA y SCL a 3,3 V</text>
+  <text class="pin" x="590" y="326">VCC</text>
+  <text class="pin" x="590" y="356">SDA</text>
+  <text class="pin" x="590" y="386">SCL</text>
+  <path fill="none" stroke="#076d62" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 321H568M297 351H568M297 381H568"/>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="406" y="407" width="316" height="101" rx="10"/>
+  <text class="label" x="428" y="434">Interfaz de relés</text>
+  <text class="small" x="428" y="458">Habilitación por EN y supervisores</text>
+  <text class="small" x="428" y="482">de alimentación. Salidas por canal.</text>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="825" y="407" width="215" height="101" rx="10"/>
+  <text class="label" x="846" y="434">Módulo 5 V</text>
+  <text class="pin" x="846" y="454">IN1 · zona 1</text>
+  <text class="pin" x="846" y="484">IN2 · zona 2</text>
+  <path fill="none" stroke="#38598c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 449H406M297 479H406M722 449H825M722 479H825"/>
+
+  <path fill="none" stroke="#38598c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 538H406M536 538H568M747 538H825"/>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="406" y="521" width="130" height="34" rx="6"/>
+  <text class="pin" x="471" y="543" text-anchor="middle">330 Ω a 1 kΩ*</text>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="568" y="521" width="179" height="34" rx="6"/>
+  <text class="pin" x="657.5" y="543" text-anchor="middle">LED Wi-Fi A → K</text>
+  <text class="pin" x="845" y="543">GND</text>
+
+  <text class="small" x="40" y="600">* Resistencia provisional. La interfaz depende de la polaridad y del nivel de entrada del módulo.</text>
+  <text class="small" x="40" y="624">Fijá IN3 e IN4 al nivel inactivo. Mantené el común C de campo separado del GND lógico.</text>
+</svg>
