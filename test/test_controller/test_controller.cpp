@@ -64,6 +64,42 @@ void offlineSequenceAndGap() {
     TEST_ASSERT_EQUAL(1, saves);
 }
 
+void naturalAutomaticCompletionHappensOnceAfterBothZones() {
+    Controller irrigation(enabled(), save, outputs);
+    const auto tickCycle = [&](uint32_t ms, int64_t wall) {
+        return static_cast<int>(irrigation.tick(ms, wall));
+    };
+    const auto none = static_cast<int>(Cycle::None);
+    TEST_ASSERT_EQUAL(none, tickCycle(0, Turn - 1));
+    TEST_ASSERT_EQUAL(none, tickCycle(1000, Turn));
+    TEST_ASSERT_EQUAL(none, tickCycle(61000, Turn + 60));
+    TEST_ASSERT_EQUAL(none, tickCycle(62000, Turn + 61));
+    TEST_ASSERT_EQUAL(none, tickCycle(121999, Turn + 120));
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::Automatic), tickCycle(122000, Turn + 121));
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(none, tickCycle(180000, Turn + 179));
+    TEST_ASSERT_EQUAL(none, tickCycle(240000, Turn + 239));
+}
+
+void stoppedAndRebootedCyclesDoNotReportCompletion() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    irrigation.apply(parseCommand("/detener"), 2000, Turn + 1);
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(irrigation.tick(130000, Turn + 129)));
+
+    Controller restarted(recorded, save, outputs);
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(0, Turn + 2)));
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(130000, Turn + 132)));
+
+    restarted.apply(parseCommand("/manual 1 1"), 140000, Turn + 140);
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::Manual), static_cast<int>(restarted.tick(200000, Turn + 200)));
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(201000, Turn + 201)));
+
+    restarted.apply(parseCommand("/manual 2 1"), 210000, Turn + 210);
+    restarted.apply(parseCommand("/apagar"), 220000, Turn + 220);
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(280000, Turn + 280)));
+}
+
 void defaultsPausedAndManualAllowed() {
     Controller irrigation({}, save, outputs);
     irrigation.tick(0, Turn - 1);
@@ -357,6 +393,8 @@ void tearDown() {}
 int main() {
     UNITY_BEGIN();
     RUN_TEST(offlineSequenceAndGap);
+    RUN_TEST(naturalAutomaticCompletionHappensOnceAfterBothZones);
+    RUN_TEST(stoppedAndRebootedCyclesDoNotReportCompletion);
     RUN_TEST(defaultsPausedAndManualAllowed);
     RUN_TEST(stopRetainsModePausePersists);
     RUN_TEST(manualOverlapSkipsAutomatic);

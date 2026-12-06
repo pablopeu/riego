@@ -21,8 +21,16 @@ struct Reply {
     char text[512];
 };
 
+struct FinishedCycle {
+    Cycle cycle = Cycle::None;
+    uint32_t completed = 0;
+    int64_t chat = 0;
+    int64_t sender = 0;
+};
+
 extern QueueHandle_t requests;
 extern QueueHandle_t replies;
+extern QueueHandle_t finishedCycles;
 extern QueueHandle_t setupRequests;
 extern std::atomic<uint8_t> telegramMenuState;
 

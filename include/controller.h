@@ -19,6 +19,7 @@ struct Schedule {
 };
 
 enum class Phase { Idle, Zone1, Gap, Zone2 };
+enum class Cycle { None, Automatic, Manual };
 enum class Result { Ok, Busy, StorageError };
 enum class Action { Invalid, Status, Program, Enable, Pause, Manual, Stop, Help, AddUser };
 struct Command {
@@ -41,7 +42,7 @@ public:
     using Outputs = void (*)(uint8_t zone);
 
     Controller(Schedule initial, Save save, Outputs outputs);
-    void tick(uint32_t now, int64_t utc, bool corrected = false);
+    Cycle tick(uint32_t now, int64_t utc, bool corrected = false);
     Result apply(Command command, uint32_t now, int64_t utc);
     const Schedule &schedule() const { return schedule_; }
     Phase phase() const { return phase_; }
@@ -58,6 +59,7 @@ private:
     Save save_;
     Outputs outputs_;
     Phase phase_ = Phase::Idle;
+    Cycle cycle_ = Cycle::None;
     uint32_t deadline_ = 0;
     uint8_t followingMinutes_ = 0;
     int64_t nextTurn_ = InvalidTime;

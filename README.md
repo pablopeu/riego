@@ -104,6 +104,8 @@ El administrador es el primer ID de la lista, haya salido del portal o de la pla
 
 El automático ejecuta zona 1, un segundo con las dos salidas apagadas y zona 2. Guarda la fecha local antes de abrir la primera válvula. Si se corta la alimentación o el ESP32 se reinicia, las zonas quedan apagadas y el controlador espera un turno futuro. También omite el turno si coincide con un ciclo manual. Un reloj inválido bloquea el automático. Cuando hay internet, el ESP32 corrige la hora del DS3231 por NTP y guarda UTC; la hora admite fechas desde 2024 hasta el final de 2037 con este núcleo de Arduino-ESP32.
 
+Al terminar las dos zonas de un ciclo automático, el bot envía un aviso a los usuarios autorizados que ya usaron su chat privado. Si termina un riego manual, solo avisa a quien lo inició y vuelve a mostrar el botón **Riego manual**. El bot no envía resúmenes periódicos ni avisos de finalización para ciclos interrumpidos.
+
 ## Pruebas
 
 `pio test -e native` ejercita el controlador con reloj y NVS simulados, incluyendo secuencia, intervalo de un segundo, apagado offline, reinicios, pausas, falla al guardar, cambios de hora, autorización y vencimiento. Para validar los contactos, el RTC, la red y Telegram en la instalación, seguí las [pruebas de banco](docs/cableado.md#pruebas-de-banco).

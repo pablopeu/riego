@@ -11,6 +11,7 @@
 
 QueueHandle_t requests;
 QueueHandle_t replies;
+QueueHandle_t finishedCycles;
 QueueHandle_t setupRequests;
 std::atomic<uint8_t> telegramMenuState{0};
 
@@ -31,6 +32,8 @@ const char *rtcReason = "sin lectura";
 uint32_t lastRead;
 uint32_t lastChange;
 bool ntpSeen;
+int64_t manualChat;
+int64_t manualSender;
 
 void outputs(uint8_t zone) {
     if (zone != 1) gpio_set_level(Relay1, 0);
@@ -213,6 +216,11 @@ void handleRequest(int64_t scheduleTime) {
             case Action::Invalid:
                 snprintf(reply.text, sizeof(reply.text), "Comando o valores inválidos. Consultá /ayuda.");
                 break;
+            case Action::Manual:
+                manualChat = request.chat;
+                manualSender = request.sender;
+                statusText(reply.text, sizeof(reply.text), now, scheduleTime);
+                break;
             case Action::Program: {
                 constexpr char saved[] = "Horario guardado.\n";
                 memcpy(reply.text, saved, sizeof(saved) - 1);
@@ -266,8 +274,9 @@ void setup() {
 
     requests = xQueueCreate(4, sizeof(Request));
     replies = xQueueCreate(4, sizeof(Reply));
+    finishedCycles = xQueueCreate(4, sizeof(FinishedCycle));
     setupRequests = xQueueCreate(1, sizeof(SetupRequest));
-    if (requests && replies && setupRequests) {
+    if (requests && replies && finishedCycles && setupRequests) {
         if (xTaskCreatePinnedToCore(networkTask, "riego-red", 12288, nullptr, 1, nullptr, 0) != pdPASS) {
             Serial.println("No se pudo iniciar la tarea de red.");
         }
@@ -278,8 +287,12 @@ void loop() {
     const uint32_t now = millis();
     const bool corrected = updateClock(now);
     const uint32_t current = millis();
-    controller->tick(current, utc, corrected);
+    const Cycle completed = controller->tick(current, utc, corrected);
     publishMenuState();
+    if (completed != Cycle::None && finishedCycles) {
+        const FinishedCycle notice{completed, millis(), manualChat, manualSender};
+        xQueueSend(finishedCycles, &notice, 0);
+    }
     if (requests) handleRequest(utc);
     static char line[16];
     static size_t length = 0;

@@ -21,10 +21,9 @@ constexpr uint32_t ForgetCursorAfter = 6UL * 24 * 60 * 60 * 1000;
 constexpr uint32_t ReplyLifetime = 30000;
 constexpr uint32_t ReplyRetryDelay = 1000;
 constexpr uint8_t ReplyAttempts = 3;
-constexpr uint32_t MenuRefreshDelay = 250;
-constexpr uint32_t MenuRetryDelay = 10000;
+constexpr uint32_t CycleNoticeLifetime = 120000;
 
-struct MenuChat {
+struct BotChat {
     int64_t sender = 0;
     int64_t chat = 0;
 };
@@ -67,10 +66,10 @@ public:
 
     void configurationChanged() {
         pendingReply_ = {};
+        pendingCycle_ = {};
         xQueueReset(replies);
-        menuChats_.fill({});
-        shownMenus_.fill(TelegramMenu::UnknownState);
-        menuRetryAt_.fill(0);
+        xQueueReset(finishedCycles);
+        chats_.fill({});
         storage_.remove("menu-chats");
     }
 
@@ -99,32 +98,30 @@ public:
         if (sent || attempts_ >= ReplyAttempts) pendingReply_ = {};
     }
 
-    void refreshMenus(uint32_t now) {
-        if (!ready_) return;
-        const uint8_t state = telegramMenuState.load(std::memory_order_relaxed);
-        if (observedMenuState_ != state) {
-            observedMenuState_ = state;
-            nextMenuRefresh_ = now + MenuRefreshDelay;
+    void sendCycleNotice() {
+        if (!telegramEnabled(config_) || !validUtc(time(nullptr))) return;
+        if (pendingCycle_.cycle == Cycle::None) {
+            if (xQueueReceive(finishedCycles, &pendingCycle_, 0) != pdTRUE) return;
+            nextRecipient_ = 0;
+        }
+        if (millis() - pendingCycle_.completed >= CycleNoticeLifetime) {
+            pendingCycle_ = {};
             return;
         }
-        if (static_cast<int32_t>(now - nextMenuRefresh_) < 0) return;
-
-        for (size_t i = 0; i < menuChats_.size(); ++i) {
-            const auto &menu = menuChats_[i];
-            if (menu.chat <= 0 || shownMenus_[i] == state ||
-                !authorized(true, menu.sender, config_.users)) continue;
-            if (menuRetryAt_[i] && static_cast<int32_t>(now - menuRetryAt_[i]) < 0) continue;
-
-            char text[72];
-            snprintf(text, sizeof(text), "Automático %s · %s",
-                     state & TelegramMenu::AutoEnabled ? "activo" : "desactivado",
-                     state & TelegramMenu::Watering ? "riego en curso" : "sin riego en curso");
-            if (!sendMessage(menu.chat, menu.sender, text)) {
-                menuRetryAt_[i] = millis() + MenuRetryDelay;
+        if (pendingCycle_.cycle == Cycle::Manual) {
+            if (pendingCycle_.chat > 0 && authorized(true, pendingCycle_.sender, config_.users)) {
+                sendMessage(pendingCycle_.chat, pendingCycle_.sender, "Riego manual terminado.");
             }
-            nextMenuRefresh_ = millis() + MenuRefreshDelay;
+            pendingCycle_ = {};
             return;
         }
+        while (nextRecipient_ < chats_.size()) {
+            const auto &recipient = chats_[nextRecipient_++];
+            if (recipient.chat <= 0 || !authorized(true, recipient.sender, config_.users)) continue;
+            sendMessage(recipient.chat, recipient.sender, "Riego automático terminado. Se completaron las zonas 1 y 2.");
+            return;
+        }
+        pendingCycle_ = {};
     }
 
     void process(uint32_t now) {
@@ -183,9 +180,8 @@ public:
     }
 
     Telegram(NetworkConfig &config, Preferences &storage) : config_(config), storage_(storage) {
-        shownMenus_.fill(TelegramMenu::UnknownState);
-        if (storage_.getBytesLength("menu-chats") == sizeof(menuChats_)) {
-            storage_.getBytes("menu-chats", menuChats_.data(), sizeof(menuChats_));
+        if (storage_.getBytesLength("menu-chats") == sizeof(chats_)) {
+            storage_.getBytes("menu-chats", chats_.data(), sizeof(chats_));
         }
     }
 
@@ -250,33 +246,24 @@ private:
         JsonDocument filter;
         filter["ok"] = true;
         JsonDocument response;
-        if (call(config_, "sendMessage", body, filter, response)) {
-            for (size_t i = 0; i < menuChats_.size(); ++i) {
-                if (menuChats_[i].sender == sender && menuChats_[i].chat == chat) {
-                    shownMenus_[i] = state;
-                    menuRetryAt_[i] = 0;
-                    break;
-                }
-            }
-            return true;
-        }
+        if (call(config_, "sendMessage", body, filter, response)) return true;
         Serial.println("Telegram: no se pudo enviar una respuesta.");
         return false;
     }
 
-    void rememberMenuChat(int64_t sender, int64_t chat) {
-        for (size_t i = 0; i < menuChats_.size(); ++i) {
-            auto &menu = menuChats_[i];
-            if (menu.sender == sender && menu.chat == chat) return;
-            if (menu.sender == sender || !authorized(true, menu.sender, config_.users)) {
-                menu = {sender, chat};
-                shownMenus_[i] = TelegramMenu::UnknownState;
-                menuRetryAt_[i] = 0;
-                nextMenuRefresh_ = millis() + MenuRefreshDelay;
-                storage_.putBytes("menu-chats", menuChats_.data(), sizeof(menuChats_));
-                return;
+    void rememberChat(int64_t sender, int64_t chat) {
+        BotChat *slot = nullptr;
+        for (auto &saved : chats_) {
+            if (saved.sender == sender) {
+                if (saved.chat == chat) return;
+                slot = &saved;
+                break;
             }
+            if (!slot && !authorized(true, saved.sender, config_.users)) slot = &saved;
         }
+        if (!slot) return;
+        *slot = {sender, chat};
+        storage_.putBytes("menu-chats", chats_.data(), sizeof(chats_));
     }
 
     TelegramMenu::Entry &entryFor(int64_t sender) {
@@ -323,7 +310,7 @@ private:
         const int64_t sent = message["date"] | int64_t{0};
         const int64_t now = time(nullptr);
         if (chatId <= 0 || !fresh(sent, now)) return;
-        rememberMenuChat(sender, chatId);
+        rememberChat(sender, chatId);
 
         const auto shared = message["users_shared"];
         if ((shared["request_id"] | 0) == TelegramMenu::ShareUserRequest) {
@@ -395,11 +382,9 @@ private:
     uint32_t lastPoll_ = 0;
     uint32_t lastSuccessfulPoll_ = 0;
     std::array<TelegramMenu::Entry, MaxUsers> entries_{};
-    std::array<MenuChat, MaxUsers> menuChats_{};
-    std::array<uint8_t, MaxUsers> shownMenus_{};
-    std::array<uint32_t, MaxUsers> menuRetryAt_{};
-    uint8_t observedMenuState_ = TelegramMenu::UnknownState;
-    uint32_t nextMenuRefresh_ = 0;
+    std::array<BotChat, MaxUsers> chats_{};
+    FinishedCycle pendingCycle_{};
+    size_t nextRecipient_ = 0;
     Reply pendingReply_{};
     uint32_t lastReplyAttempt_ = 0;
     uint8_t attempts_ = 0;
@@ -497,7 +482,7 @@ void networkTask(void *) {
             }
         } else if (connected) {
             telegram.sendQueuedReply();
-            telegram.refreshMenus(millis());
+            telegram.sendCycleNotice();
             telegram.process(millis());
         }
         delay(20);

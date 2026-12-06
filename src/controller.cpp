@@ -146,6 +146,7 @@ bool Controller::persist(const Schedule &candidate) {
 void Controller::enter(Phase phase, uint32_t now, uint32_t duration) {
     outputs_(phase == Phase::Zone1 ? 1 : phase == Phase::Zone2 ? 2 : 0);
     phase_ = phase;
+    if (phase == Phase::Idle) cycle_ = Cycle::None;
     deadline_ = now + duration;
 }
 
@@ -155,7 +156,8 @@ uint32_t Controller::remaining(uint32_t now) const {
     return difference > 0 ? static_cast<uint32_t>(difference) : 0;
 }
 
-void Controller::tick(uint32_t now, int64_t utc, bool corrected) {
+Cycle Controller::tick(uint32_t now, int64_t utc, bool corrected) {
+    Cycle completed = Cycle::None;
     const bool wasBusy = phase_ != Phase::Idle;
     if (wasBusy && remaining(now) == 0) {
         if (phase_ == Phase::Zone1 && followingMinutes_) {
@@ -164,24 +166,27 @@ void Controller::tick(uint32_t now, int64_t utc, bool corrected) {
             enter(Phase::Zone2, now, followingMinutes_ * 60000UL);
             followingMinutes_ = 0;
         } else {
+            completed = cycle_;
             enter(Phase::Idle, now);
         }
     }
 
     if (corrected || utc == InvalidTime || nextTurn_ == InvalidTime) {
         plan(utc);
-        return;
+        return completed;
     }
-    if (utc < nextTurn_) return;
+    if (utc < nextTurn_) return completed;
     const bool onTime = utc - nextTurn_ <= 2;
     plan(utc);
-    if (!onTime || wasBusy) return;
+    if (!onTime || wasBusy) return completed;
 
     Schedule candidate = schedule_;
     candidate.lastDay = static_cast<uint32_t>(localDay(utc));
-    if (!persist(candidate)) return;
+    if (!persist(candidate)) return completed;
     followingMinutes_ = schedule_.zone2;
+    cycle_ = Cycle::Automatic;
     enter(Phase::Zone1, now, schedule_.zone1 * 60000UL);
+    return completed;
 }
 
 Result Controller::apply(Command command, uint32_t now, int64_t utc) {
@@ -213,6 +218,7 @@ Result Controller::apply(Command command, uint32_t now, int64_t utc) {
         case Action::Manual:
             if (phase_ != Phase::Idle) return Result::Busy;
             followingMinutes_ = 0;
+            cycle_ = Cycle::Manual;
             enter(command.first == 1 ? Phase::Zone1 : Phase::Zone2, now, command.second * 60000UL);
             break;
         default:

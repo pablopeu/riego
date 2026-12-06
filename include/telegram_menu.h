@@ -22,7 +22,6 @@ inline constexpr int32_t ShareUserRequest = 1;
 
 inline constexpr uint8_t AutoEnabled = 1;
 inline constexpr uint8_t Watering = 2;
-inline constexpr uint8_t UnknownState = UINT8_MAX;
 
 const char *autoLabel(uint8_t state);
 const char *manualLabel(uint8_t state);
