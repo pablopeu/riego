@@ -7,7 +7,7 @@ constexpr char PageTop[] = R"HTML(<!doctype html>
 <html lang="es-AR">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Configurar riego</title>
+<title>Configurar Riego Allende</title>
 <style>
 :root{color-scheme:light;--ink:#182f28;--muted:#435b51;--line:#738d81;--action:#176347;accent-color:var(--action)}
 *{box-sizing:border-box}
@@ -18,12 +18,10 @@ h2{font-size:1.2rem;margin:0 0 .65rem}
 p{margin:0 0 1rem;color:var(--muted)}
 section{border-top:1px solid #aec0b5;padding:1.2rem 0 .65rem}
 label{display:block;font-weight:650;margin-bottom:.25rem}
-input:not([type=checkbox]),button{width:100%;min-height:2.85rem;border-radius:.45rem;font:inherit}
-input:not([type=checkbox]){color:var(--ink);background:#fff;border:1px solid var(--line);padding:.55rem .7rem}
+input,button{width:100%;min-height:2.85rem;border-radius:.45rem;font:inherit}
+input{color:var(--ink);background:#fff;border:1px solid var(--line);padding:.55rem .7rem}
 input:focus-visible,button:focus-visible{outline:3px solid #19694b;outline-offset:3px}
 .field{margin-bottom:.8rem}
-.check{display:flex;align-items:center;gap:.5rem;min-height:2.75rem}
-.check input{width:1.15rem;height:1.15rem;margin:0}
 .users{display:grid;gap:.65rem;grid-template-columns:repeat(2,minmax(0,1fr))}
 button{background:var(--action);color:#fff;border:0;padding:.65rem 1rem;font-weight:700;cursor:pointer}
 button:hover{background:#124f39}
@@ -32,23 +30,9 @@ button:active{background:#0c3c2b}
 ::selection{background:#d0e9d7;color:var(--ink)}
 @media(max-width:25rem){.users{grid-template-columns:1fr}}
 </style>
-<main><h1>Configurar riego</h1>)HTML";
+<main><h1>Configurar Riego Allende</h1>)HTML";
 
-String escapeHtml(const char *text) {
-    String escaped;
-    while (*text) {
-        switch (*text) {
-            case '&': escaped += F("&amp;"); break;
-            case '<': escaped += F("&lt;"); break;
-            case '>': escaped += F("&gt;"); break;
-            case '"': escaped += F("&quot;"); break;
-            case '\'': escaped += F("&#39;"); break;
-            default: escaped += *text; break;
-        }
-        ++text;
-    }
-    return escaped;
-}
+constexpr char PortalSsid[] = "Riego Allende";
 }
 
 Portal::Portal(NetworkConfig &config, Preferences &storage) : config_(config), storage_(storage) {
@@ -60,26 +44,17 @@ Portal::Portal(NetworkConfig &config, Preferences &storage) : config_(config), s
 }
 
 bool Portal::start() {
+    if (!config_.needsSetup()) return false;
     uint8_t random[16];
     esp_fill_random(random, sizeof(random));
     for (size_t i = 0; i < sizeof(random); ++i) snprintf(nonce_ + i * 2, 3, "%02x", random[i]);
 
-    char password[21]{};
-    if (storage_.getString("ap-pass", password, sizeof(password)) != sizeof(password)) {
-        esp_fill_random(random, sizeof(random));
-        for (size_t i = 0; i < 10; ++i) snprintf(password + i * 2, 3, "%02x", random[i]);
-        if (storage_.putString("ap-pass", password) != strlen(password)) {
-            Serial.println("No se pudo guardar la clave del AP. Esta clave vale hasta reiniciar.");
-        }
-    }
-    char name[24];
-    snprintf(name, sizeof(name), "Riego-%06lx", static_cast<unsigned long>(ESP.getEfuseMac() & 0xffffff));
-    if (!WiFi.softAP(name, password, 1, false, 2)) return false;
+    if (!WiFi.softAP(PortalSsid, nullptr, 1, false, 2)) return false;
     server_.begin();
     opened_ = millis();
     active_ = true;
-    Serial.printf("Portal %s · clave Wi-Fi %s · http://%s/ · ventana 10 min\n",
-                  name, password, WiFi.softAPIP().toString().c_str());
+    Serial.printf("Portal %s · red abierta · http://%s/ · ventana 10 min\n",
+                  PortalSsid, WiFi.softAPIP().toString().c_str());
     return true;
 }
 
@@ -118,21 +93,17 @@ void Portal::form(int status, const char *error) {
     page += String(F("<form method=post action=/guardar><input type=hidden name=nonce value=\"")) +
         nonce_ + F("\"><section aria-labelledby=wifi><h2 id=wifi>Wi-Fi</h2>"
                     "<div class=field><label for=ssid>Nombre de la red</label>"
-                    "<input id=ssid name=ssid required maxlength=32 value=\"") +
-        escapeHtml(config_.ssid) + F("\"></div><div class=field>"
+                    "<input id=ssid name=ssid required maxlength=32></div><div class=field>"
         "<label for=wifi-pass>Contraseña de la red</label>"
         "<input id=wifi-pass name=wifi_pass type=password maxlength=64 autocomplete=new-password "
         "aria-describedby=wifi-help></div>"
-        "<p id=wifi-help>Si la red es la misma, dejá la contraseña vacía para conservarla.</p>"
+        "<p id=wifi-help>Dejá la contraseña vacía si tu red Wi-Fi es abierta.</p>"
         "</section><section aria-labelledby=telegram><h2 id=telegram>Telegram</h2>"
         "<div class=field><label for=token>Token del bot</label>"
         "<input id=token name=token type=password maxlength=128 autocomplete=new-password "
-        "aria-describedby=token-help></div><p id=token-help>");
-    page += config_.token[0] ? F("Ya hay un token guardado. Dejá el campo vacío para conservarlo.") :
-                              F("Pegá el token de BotFather para habilitar el bot.");
-    page += F("</p><label class=check><input type=checkbox name=clear_bot value=1>"
-              "Borrar el token guardado</label><p id=users-help>"
-              "Ingresá hasta cinco IDs numéricos de Telegram. Cada campo vacío queda sin acceso.</p><div class=users>");
+        "aria-describedby=token-help></div><p id=token-help>"
+        "Pegá el token de BotFather. Si lo dejás vacío, Telegram queda deshabilitado.</p><p id=users-help>"
+        "Ingresá hasta cinco IDs numéricos de Telegram. Cada campo vacío queda sin acceso.</p><div class=users>");
     for (size_t i = 0; i < MaxUsers; ++i) {
         char field[250];
         char value[22]{};
@@ -150,12 +121,16 @@ void Portal::form(int status, const char *error) {
 }
 
 void Portal::save() {
+    if (!config_.needsSetup()) {
+        server_.send(409, "text/plain", "La configuración ya está guardada.");
+        return;
+    }
     if (server_.arg("nonce") != nonce_) {
         form(403, "La sesión venció. Volvé a completar el formulario.");
         return;
     }
 
-    NetworkConfig candidate = config_;
+    NetworkConfig candidate;
     const String ssid = server_.arg("ssid");
     const String password = server_.arg("wifi_pass");
     const String token = server_.arg("token");
@@ -165,13 +140,9 @@ void Portal::save() {
         form(400, "Ingresá una red de hasta 32 bytes y una contraseña de 8 a 63 caracteres si corresponde.");
         return;
     }
-    if (password.length() || ssid != candidate.ssid) {
-        snprintf(candidate.password, sizeof(candidate.password), "%s", password.c_str());
-    }
+    snprintf(candidate.password, sizeof(candidate.password), "%s", password.c_str());
     snprintf(candidate.ssid, sizeof(candidate.ssid), "%s", ssid.c_str());
-    if (server_.hasArg("clear_bot")) {
-        memset(candidate.token, 0, sizeof(candidate.token));
-    } else if (token.length()) {
+    if (token.length()) {
         if (token.length() >= sizeof(candidate.token) || token.length() != strlen(token.c_str()) ||
             !validBotToken(token.c_str())) {
             form(400, "El token no tiene el formato de BotFather. Revisalo y volvé a ingresarlo.");
@@ -203,7 +174,6 @@ void Portal::save() {
     saved_ = true;
     headers();
     server_.send(200, "text/html; charset=utf-8",
-                 String(FPSTR(PageTop)) + F("<p>Configuración guardada. El portal se cierra cuando el ESP32 "
-                 "se conecta a tu red. Si no logra conectarse, podés corregir los datos "
-                 "mientras la ventana siga abierta.</p><p><a href=/>Volver al formulario</a></p></main></html>"));
+                 String(FPSTR(PageTop)) + F("<p>Configuración guardada. El portal se cierra y el ESP32 "
+                 "intenta conectarse a tu red Wi-Fi.</p></main></html>"));
 }

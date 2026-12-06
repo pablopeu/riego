@@ -26,13 +26,15 @@ Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispos
 
 ## Portal de configuración
 
-1. Conectá la placa por USB, abrí el monitor serie y reiniciá con EN. El ESP32 muestra el nombre `Riego-xxxxxx` y una contraseña aleatoria propia de la placa.
-2. Desde el celular, conectate a ese Wi-Fi y abrí [http://192.168.4.1/](http://192.168.4.1/). Si el teléfono advierte que la red no tiene internet, elegí mantener la conexión.
+1. Conectá la placa por USB y reiniciala con EN. Si todavía no tiene Wi-Fi ni token del bot configurados, el ESP32 abre la red **Riego Allende** sin contraseña.
+2. Desde el celular, conectate a **Riego Allende** y abrí [http://192.168.4.1/](http://192.168.4.1/). Si el teléfono advierte que la red no tiene internet, elegí mantener la conexión.
 3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
 4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
 5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los relés en banco, enviá `/activar`.
 
-El portal inicial cierra al conectar o a los diez minutos. Si cambia el router, abre otra ventana tras cinco minutos sin Wi-Fi. También podés enviar `config` por USB, seguido de Enter, para abrirlo de inmediato y cambiar el token o la lista. El portal conserva una contraseña Wi-Fi y un token existentes cuando dejás sus campos vacíos y mantenés la misma red para el Wi-Fi. Para quitar el token, marcá **Borrar el token guardado**. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
+El portal cierra al guardar la configuración o después de diez minutos. Si el ESP32 ya tiene guardado un nombre de red o un token, el portal queda cerrado incluso cuando falla la conexión o cambia el router. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
+
+Por USB, enviá `config` y Enter en el monitor serie a 115200 baudios para volver a abrir una ventana vencida si todavía faltan ambos datos. Para cambiar el router, el token o la lista después del alta, enviá `borrar-config` y Enter. Ese comando borra el Wi-Fi, el token y los IDs y abre el portal para cargarlos de nuevo. El horario y los ajustes de riego se conservan.
 
 ### Obtener los IDs de Telegram
 
@@ -76,7 +78,7 @@ Copiá `include/secrets.example.h` a `include/secrets.h` para definir valores in
 #define TELEGRAM_ALLOWED_USER_IDS {123456789012LL, 987654321123LL}
 ```
 
-Editá ese archivo privado, recompilá y grabá por USB para cambiar los valores de fábrica. Una vez guardada una configuración en el portal, sus valores en NVS tienen prioridad y se pueden cambiar sin recompilar. El proyecto compila con la plantilla vacía.
+Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preconfigurado ya cuenta como configuración del bot y mantiene cerrado el portal. Los valores guardados en NVS tienen prioridad sobre la plantilla. Para volver al alta desde el celular, usá `borrar-config` por USB.
 
 ## Comandos
 

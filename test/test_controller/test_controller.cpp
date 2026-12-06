@@ -1,6 +1,7 @@
 #include <unity.h>
 #include <initializer_list>
 #include "controller.h"
+#include "network_config.h"
 
 namespace {
 constexpr int64_t Day = 20793;
@@ -217,6 +218,17 @@ void parseStrictInput() {
     TEST_ASSERT_TRUE(parseUserId("", id));
     TEST_ASSERT_EQUAL(0, id);
 }
+
+void portalRequiresBothSettingsMissing() {
+    NetworkConfig config;
+    TEST_ASSERT_TRUE(config.needsSetup());
+    config.ssid[0] = 'R';
+    TEST_ASSERT_FALSE(config.needsSetup());
+    config.token[0] = '1';
+    TEST_ASSERT_FALSE(config.needsSetup());
+    config.ssid[0] = '\0';
+    TEST_ASSERT_FALSE(config.needsSetup());
+}
 }
 
 void setUp() {
@@ -244,5 +256,6 @@ int main() {
     RUN_TEST(runKeepsOriginalDurationsAcrossMillisWrap);
     RUN_TEST(authorizationAndFreshness);
     RUN_TEST(parseStrictInput);
+    RUN_TEST(portalRequiresBothSettingsMissing);
     return UNITY_END();
 }

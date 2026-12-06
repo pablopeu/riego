@@ -10,7 +10,7 @@
 
 QueueHandle_t requests;
 QueueHandle_t replies;
-QueueHandle_t openPortal;
+QueueHandle_t setupRequests;
 
 namespace {
 constexpr gpio_num_t Relay1 = GPIO_NUM_25;
@@ -248,8 +248,8 @@ void setup() {
 
     requests = xQueueCreate(4, sizeof(Request));
     replies = xQueueCreate(4, sizeof(Reply));
-    openPortal = xQueueCreate(1, sizeof(uint8_t));
-    if (requests && replies && openPortal) {
+    setupRequests = xQueueCreate(1, sizeof(SetupRequest));
+    if (requests && replies && setupRequests) {
         if (xTaskCreatePinnedToCore(networkTask, "riego-red", 12288, nullptr, 1, nullptr, 0) != pdPASS) {
             Serial.println("No se pudo iniciar la tarea de red.");
         }
@@ -269,9 +269,14 @@ void loop() {
         const int c = Serial.read();
         if (c == '\r' || c == '\n') {
             line[length] = '\0';
-            if (!overflow && openPortal && strcmp(line, "config") == 0) {
-                uint8_t signal = 1;
-                xQueueOverwrite(openPortal, &signal);
+            if (!overflow && setupRequests) {
+                if (strcmp(line, "config") == 0) {
+                    const auto request = SetupRequest::Open;
+                    xQueueOverwrite(setupRequests, &request);
+                } else if (strcmp(line, "borrar-config") == 0) {
+                    const auto request = SetupRequest::Clear;
+                    xQueueOverwrite(setupRequests, &request);
+                }
             }
             length = 0;
             overflow = false;

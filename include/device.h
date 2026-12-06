@@ -1,14 +1,9 @@
 #pragma once
 
 #include <Arduino.h>
-#include "controller.h"
+#include "network_config.h"
 
-struct NetworkConfig {
-    char ssid[33]{};
-    char password[65]{};
-    char token[129]{};
-    int64_t users[MaxUsers]{};
-};
+enum class SetupRequest : uint8_t { Open, Clear };
 
 struct Request {
     Command command;
@@ -24,7 +19,7 @@ struct Reply {
 
 extern QueueHandle_t requests;
 extern QueueHandle_t replies;
-extern QueueHandle_t openPortal;
+extern QueueHandle_t setupRequests;
 
 constexpr int64_t EarliestUtc = 1704067200; // 2024-01-01
 constexpr int64_t LatestUtc = 2145916799;  // Antes del límite de time_t en Arduino-ESP32 2.x

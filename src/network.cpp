@@ -15,7 +15,6 @@
 
 namespace {
 constexpr uint8_t WifiLed = 27;
-constexpr uint32_t RecoveryDelay = 300000;
 constexpr uint32_t ForgetCursorAfter = 6UL * 24 * 60 * 60 * 1000;
 
 NetworkConfig loadConfig(Preferences &storage) {
@@ -202,12 +201,32 @@ void networkTask(void *) {
     connect(config);
 
     bool wasConnected = false;
-    bool keepPortal = false;
     bool ntpStarted = false;
-    uint32_t disconnected = millis();
-    if (!config.ssid[0] && !portal.start()) Serial.println("No se pudo abrir el portal.");
+    if (config.needsSetup() && !portal.start()) Serial.println("No se pudo abrir el portal.");
     for (;;) {
-        uint32_t now = millis();
+        SetupRequest request;
+        if (xQueueReceive(setupRequests, &request, 0) == pdTRUE) {
+            if (request == SetupRequest::Clear) {
+                const NetworkConfig blank;
+                if (storage.putBytes("settings", &blank, sizeof(blank)) != sizeof(blank)) {
+                    Serial.println("No se pudo borrar la configuración de Wi-Fi y Telegram.");
+                    continue;
+                }
+                if (portal.active()) portal.stop();
+                config = blank;
+                connect(config);
+                xQueueReset(requests);
+                telegram.reset();
+                Serial.println("Configuración de Wi-Fi y Telegram borrada.");
+            }
+            if (!config.needsSetup()) {
+                Serial.println("Portal cerrado: ya hay una configuración de Wi-Fi o Telegram.");
+            } else if (!portal.active() && !portal.start()) {
+                Serial.println("No se pudo abrir el portal.");
+            }
+        }
+
+        const uint32_t now = millis();
         const bool connected = WiFi.status() == WL_CONNECTED;
         if (connected != wasConnected) {
             wasConnected = connected;
@@ -220,37 +239,21 @@ void networkTask(void *) {
                 }
             } else {
                 Serial.println("Wi-Fi desconectado");
-                disconnected = now;
             }
-        }
-
-        uint8_t request;
-        if (xQueueReceive(openPortal, &request, 0) == pdTRUE) {
-            if (!portal.active() && !portal.start()) Serial.println("No se pudo abrir el portal.");
-            keepPortal = portal.active();
-        }
-
-        if (!connected && !portal.active() && now - disconnected >= RecoveryDelay) {
-            keepPortal = false;
-            disconnected = now;
-            if (!portal.start()) Serial.println("No se pudo abrir el portal.");
         }
 
         const bool ledOn = portal.active() ? (now / 400) % 2 != 0 : connected;
         digitalWrite(WifiLed, ledOn ? HIGH : LOW);
         if (portal.active()) {
-            if (portal.expired(now) || (connected && !keepPortal)) {
+            if (portal.expired(now)) {
                 portal.stop();
-                telegram.reset();
-                disconnected = millis();
             } else {
                 portal.process();
                 if (portal.takeSave()) {
-                    keepPortal = false;
+                    delay(200); // Dar tiempo a que el navegador reciba la confirmación.
+                    portal.stop();
                     connect(config);
                     telegram.reset();
-                    wasConnected = false;
-                    disconnected = millis();
                 }
             }
         } else if (connected) {
