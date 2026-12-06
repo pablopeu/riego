@@ -274,7 +274,7 @@ void telegramButtonsReuseExistingCommands() {
     };
     TEST_ASSERT_EQUAL(action("/estado"), action(TelegramMenu::Status));
     TEST_ASSERT_EQUAL(action("/activar"), action(TelegramMenu::Enable));
-    TEST_ASSERT_EQUAL(action("/apagar"), action(TelegramMenu::Pause));
+    TEST_ASSERT_EQUAL(action("/apagar"), action(TelegramMenu::Disable));
     TEST_ASSERT_EQUAL(action("/detener"), action(TelegramMenu::Stop));
     TEST_ASSERT_EQUAL(action("/ayuda"), action(TelegramMenu::Help));
     TEST_ASSERT_EQUAL(action("/ayuda"), action("/menu"));
@@ -306,6 +306,18 @@ void telegramEntryAcceptsPlainTextForThePendingAction() {
     TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("06:30 12 8", started).action));
     programEntry.input = TelegramMenu::Input::None;
     TEST_ASSERT_EQUAL(invalid, static_cast<int>(programEntry.command("06:30 12 8", started).action));
+}
+
+void telegramToggleLabelsFollowTheController() {
+    using namespace TelegramMenu;
+    TEST_ASSERT_EQUAL_STRING(Enable, autoLabel(0));
+    TEST_ASSERT_EQUAL_STRING(Manual, manualLabel(0));
+    TEST_ASSERT_EQUAL_STRING(Disable, autoLabel(AutoEnabled));
+    TEST_ASSERT_EQUAL_STRING(Manual, manualLabel(AutoEnabled));
+    TEST_ASSERT_EQUAL_STRING(Enable, autoLabel(Watering));
+    TEST_ASSERT_EQUAL_STRING(Stop, manualLabel(Watering));
+    TEST_ASSERT_EQUAL_STRING(Disable, autoLabel(AutoEnabled | Watering));
+    TEST_ASSERT_EQUAL_STRING(Stop, manualLabel(AutoEnabled | Watering));
 }
 
 void portalDnsReturnsLocalIpv4() {
@@ -362,6 +374,7 @@ int main() {
     RUN_TEST(addUserCommandAcceptsOnlyOnePositiveId);
     RUN_TEST(telegramButtonsReuseExistingCommands);
     RUN_TEST(telegramEntryAcceptsPlainTextForThePendingAction);
+    RUN_TEST(telegramToggleLabelsFollowTheController);
     RUN_TEST(portalDnsReturnsLocalIpv4);
     RUN_TEST(portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress);
     return UNITY_END();

@@ -7,10 +7,12 @@
 #include <driver/gpio.h>
 #include <esp_sntp.h>
 #include "device.h"
+#include "telegram_menu.h"
 
 QueueHandle_t requests;
 QueueHandle_t replies;
 QueueHandle_t setupRequests;
+std::atomic<uint8_t> telegramMenuState{0};
 
 namespace {
 constexpr gpio_num_t Relay1 = GPIO_NUM_25;
@@ -174,6 +176,12 @@ void statusText(char *buffer, size_t size, uint32_t now, int64_t scheduleTime) {
              next, active, controller->storageError() ? "\nError al guardar en NVS" : "");
 }
 
+void publishMenuState() {
+    const uint8_t mode = controller->schedule().enabled ? TelegramMenu::AutoEnabled : 0;
+    const uint8_t zone = controller->phase() == Phase::Idle ? 0 : TelegramMenu::Watering;
+    telegramMenuState.store(mode | zone, std::memory_order_relaxed);
+}
+
 void handleRequest(int64_t scheduleTime) {
     Request request;
     if (xQueueReceive(requests, &request, 0) != pdTRUE) return;
@@ -183,6 +191,7 @@ void handleRequest(int64_t scheduleTime) {
     if (!fresh(request.sent, messageTime)) return;
     Reply reply{request.chat, request.sender, now, {}};
     const auto result = controller->apply(request.command, now, scheduleTime);
+    publishMenuState();
     if (result == Result::StorageError) {
         snprintf(reply.text, sizeof(reply.text), request.command.action == Action::Pause ?
                  "Riego detenido y pausado en esta sesión. Falló el guardado de la pausa en NVS." :
@@ -251,6 +260,7 @@ void setup() {
     }
     lastRead = lastChange = millis();
     controller->tick(lastRead, utc, true);
+    publishMenuState();
     Serial.printf("RTC %s · automático %s\n", rtcReason, saved.enabled ? "activo" : "pausado");
     sntp_set_time_sync_notification_cb([](timeval *) { ntpPending = true; });
 
@@ -269,6 +279,7 @@ void loop() {
     const bool corrected = updateClock(now);
     const uint32_t current = millis();
     controller->tick(current, utc, corrected);
+    publishMenuState();
     if (requests) handleRequest(utc);
     static char line[16];
     static size_t length = 0;

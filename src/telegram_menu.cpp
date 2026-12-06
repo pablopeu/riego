@@ -4,11 +4,19 @@
 #include <cstring>
 
 namespace TelegramMenu {
+const char *autoLabel(uint8_t state) {
+    return state & AutoEnabled ? Disable : Enable;
+}
+
+const char *manualLabel(uint8_t state) {
+    return state & Watering ? Stop : Manual;
+}
+
 Command command(const char *text) {
     if (std::strcmp(text, Status) == 0) return {Action::Status};
     if (std::strcmp(text, Help) == 0) return {Action::Help};
     if (std::strcmp(text, Enable) == 0) return {Action::Enable};
-    if (std::strcmp(text, Pause) == 0) return {Action::Pause};
+    if (std::strcmp(text, Disable) == 0 || std::strcmp(text, "Apagar y pausar") == 0) return {Action::Pause};
     if (std::strcmp(text, Stop) == 0) return {Action::Stop};
     return parseCommand(text);
 }
