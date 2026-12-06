@@ -8,54 +8,57 @@ El esquema empieza en el secundario aislado. Verificá la etiqueta, medí su ten
 Secundario aislado (24 VCA nominales)
   A ───┬──────────────────────────────────────── común de válvulas C
        └─────────────────────────── ~ etapa 5 V CC
-  B ───┬─ fusible válvulas ─┬─ COM1 → NO1 ────── conductor zona 1
-       │                   └─ COM2 → NO2 ────── conductor zona 2
+  B ───┬─ fusible válvulas ─┬─ salida CA SSR 1 ── conductor zona 1
+       │                   └─ salida CA SSR 2 ── conductor zona 2
        └─ protección electrónica ── ~ etapa 5 V CC
 
-  Etapa regulada 5 V ─────────────── 5V/VIN ESP32 y alimentación del módulo relé
-  Retorno de 5 V ─────────────────── GND lógico (ESP32, RTC e interfaz)
+  Etapa regulada 5 V ─────────────── 5V/VIN ESP32
+  Retorno de 5 V ─────────────────── GND lógico (ESP32, RTC y control SSR)
   ESP32 3V3 ──────────────────────── VCC RTC y pull-ups de SDA/SCL
 ```
 
-`C` es el retorno de campo de ambos solenoides. `COM1` y `COM2` son los contactos móviles de los relés. `GND` es la referencia de la electrónica. Mantené el secundario y el común de campo sin unir al GND lógico. Los relés 1 y 2 usan sus terminales normalmente abiertos, con NC libre.
+`C` es el retorno de campo de ambos solenoides. Cableá los dos bornes de salida CA de cada SSR en serie con su solenoide. Mantené el secundario y el común de campo separados del GND lógico.
 
 | Cable o terminal original | Destino |
 | --- | --- |
 | Primer borne `24 VAC` | Rama A del secundario. Conectar al común de campo y a una entrada CA de la fuente de 5 V. |
-| Segundo borne `24 VAC` | Rama B del secundario. Derivar mediante el fusible de válvulas a ambos COM y mediante la protección de electrónica a la otra entrada CA de la fuente. |
+| Segundo borne `24 VAC` | Rama B del secundario. Derivar mediante el fusible de válvulas a un borne de salida CA de cada SSR y mediante la protección de electrónica a la otra entrada CA de la fuente. |
 | `C` | Rama A. Confirmá por borne aunque el color coincida con el del manual. |
-| Estación `1` | `NO1`. |
-| Estación `2` | `NO2`. |
+| Estación `1` | El otro borne de salida CA del SSR 1. |
+| Estación `2` | El otro borne de salida CA del SSR 2. |
 | `MV` y estaciones restantes | Libres. |
-| Contactos de canales 3 y 4 del módulo | Libres. Fijá IN3 e IN4 al nivel inactivo especificado para la placa. |
+| Salidas de canales 3 y 4, si el módulo los tiene | Libres. Fijá IN3 e IN4 al nivel inactivo especificado para la placa. |
 
-## ESP32, RTC e interfaz de relé
+## ESP32, RTC y control de los SSR
+
+Las señales del proyecto quedan en la hilera derecha del ESP32 de 38 pines, visto de frente con el USB abajo. Guiate por los números GPIO impresos en tu placa. [Pinout del ESP32-DevKitC V4](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#pin-layout)
 
 | ESP32 clásico | Conexión |
 | --- | --- |
 | GPIO 21 | SDA del DS3231. |
 | GPIO 22 | SCL del DS3231. |
-| GPIO 25 | Zona 1, salida activa en alto hacia su interfaz. |
-| GPIO 26 | Zona 2, salida activa en alto hacia su interfaz. |
-| GPIO 27 | Ánodo del LED Wi-Fi a través de una resistencia de 330–1 kΩ provisional. Cátodo a GND lógico. |
+| GPIO 23 | Entrada `IN1` o `+` del SSR de la zona 1, activa en alto a 3,3 V. |
+| GPIO 19 | Entrada `IN2` o `+` del SSR de la zona 2, activa en alto a 3,3 V. |
+| GPIO 18 | Ánodo del LED Wi-Fi a través de una resistencia de 330–1 kΩ provisional. Cátodo a GND lógico. |
+| GND | GND común del control SSR o borne `−` de cada entrada individual. |
 | 3V3, GND | VCC y GND del DS3231. Medí ambos pull-ups I²C a 3,3 V, incluidos los del módulo. Usá una pila compatible con él. |
 | 5V/VIN, GND | Fuente de 5 V regulados según el modelo de DevKit. En banco usá una sola fuente de alimentación para el ESP32 o verificá que tu placa aísle USB de VIN. |
 
-Confirmá la polaridad, la corriente y los niveles de entrada IN antes de conectar GPIO. Para un módulo de 5 V activo en bajo, usá un MOSFET N de lógica de 3,3 V por canal, con drenador a IN y fuente a GND lógico. Verificá que IN tenga un pull-up a su nivel inactivo y que el MOSFET pueda absorber la corriente medida de IN. Para un módulo activo en alto, usá un buffer no inversor que entregue su nivel alto requerido, con salida apagada mediante habilitación o pull-down. Mantené 5 V fuera de los GPIO.
+Con los SSR activos en alto compatibles con 3,3 V, la señal de cada GPIO va directa a la entrada de control. Confirmá en la ficha y en banco que conmuten con el nivel alto real del GPIO y que la corriente de entrada esté dentro de su capacidad. Si tu módulo tiene VCC separado, alimentalo según su ficha y mantené la señal del GPIO a 3,3 V.
 
-Preveé pull-down externos en los GPIO y en la compuerta o entrada de cada etapa (47 kΩ como punto de partida). Bloqueá ambas órdenes con una compuerta lógica por canal y una habilitación común. La habilitación debe exigir EN activo y supervisores de 3,3 V y 5 V en estado válido, con retardo de arranque y caída a nivel bajo antes de que la lógica pierda su rango de operación. Elegí supervisores y etapa lógica según las rampas de las fuentes y el comportamiento de los componentes sin alimentación. Para la variante con MOSFET, la compuerta a cero deja IN alto y los contactos abiertos. Los pull-down mantienen ese estado con los GPIO en alta impedancia. Verificá la secuencia real antes de conectar válvulas. [Guía de hardware ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html) · [Hoja de datos DS3231](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf)
+Colocá un pull-down externo de **10 kΩ provisional** entre cada señal y GND lógico para mantener la entrada baja cuando el GPIO esté en alta impedancia. Verificá que los dos SSR permanezcan inactivos durante arranque, reset y caída de alimentación. Si la placa no garantiza esa condición, agregá una habilitación de 3,3 V supervisada por EN y por las fuentes que utilice el módulo antes de conectar las válvulas. [Guía de hardware ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html) · [Hoja de datos DS3231](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf)
 
 ## Fuente y componentes
 
-- ESP32 clásico de 38 pines, DS3231 con pila, módulo de cuatro relés de 5 V, dos etapas de interfaz, supervisión de alimentación, LED y resistencias.
-- Transformador existente si tiene margen, fuente de 5 V apta para entrada de 24 VCA o puente, filtro y buck, fusibles, borneras y supresores bidireccionales. Los valores y referencias son provisionales hasta identificar transformador, bobinas y relés.
+- ESP32 clásico de 38 pines, DS3231 con pila, dos SSR con control de 3,3 V y salida CA apta para 24 VCA, LED y resistencias.
+- Transformador existente si tiene margen, fuente de 5 V apta para entrada de 24 VCA o puente, filtro y buck, fusibles, borneras y supresores bidireccionales. Los valores y referencias son provisionales hasta identificar transformador, bobinas y SSR.
 - Como referencia, 24 VCA nominales alcanzan unos 34 V de pico antes del puente. Dimensioná puente, capacitor y buck para el pico máximo medido en vacío más tolerancia y transitorios. Comprobá que el filtrado mantenga la entrada del buck en rango bajo carga y que el puente y el fusible toleren la irrupción del capacitor. Medí la corriente RMS de entrada de la fuente de 5 V y sumale la corriente de arranque de una válvula según su ficha. Usá la VA del secundario y confirmá su margen y la caída de tensión durante el arranque real. Elegí fusibles para proteger cable y fuente según la corriente medida y sus curvas.
-- Verificá en la ficha de cada relé la capacidad para carga inductiva en CA y la vida eléctrica con la tensión y corrientes de cierre y apertura de la bobina. Colocá un MOV, TVS bidireccional o red RC apta para CA en paralelo con cada bobina, según su ficha. Para MOV o TVS, elegí tensión de trabajo por encima del máximo normal y tensión de limitación y energía acordes al relé, al aislamiento y a la bobina. Para RC, comprobá la corriente de fuga y que el solenoide se libere. Una sola rueda libre de diodo corresponde a bobinas en CC. [Guía de supresión de Omron](https://www.ia.omron.com/support/faq/answer/36/faq02804/index.html)
+- Confirmá que el rango de salida del SSR incluya los 24 VCA reales bajo carga y que admita la corriente de arranque del solenoide. Comprobá el mínimo de corriente de carga y la fuga en reposo, de modo que la válvula se cierre al desactivar el SSR. Elegí la supresión bidireccional (MOV, TVS o red RC para CA) según las fichas del SSR y la bobina. [Guía de relés de estado sólido de Omron](https://www.ia.omron.com/support/guide/18/further_information.html)
 
 ## Pruebas de banco
 
-1. Con los solenoides desconectados, medí ambos pares COM–NO durante arranque, reset con EN, caída lenta y cortes de 3,3 V y 5 V. Usá un osciloscopio o analizador con una señal de prueba aislada de CA para detectar cierres breves. Ambos contactos deben quedar abiertos hasta una orden válida.
-2. Con RTC sincronizado y una carga de prueba, programá las zonas a un minuto y fijá un horario futuro cercano. Medí que abra zona 1, que ambas estén abiertas alrededor de un segundo y que solo después cierre zona 2. Probá `/detener` durante zona activa y durante la pausa.
-3. Mientras corre una zona manual, bloqueá el acceso a Telegram o apagá el router. Medí que abra el contacto al cumplirse el minuto. Con el RTC válido, dejá iniciar el siguiente turno offline.
+1. Con los solenoides desconectados, probá cada salida SSR con una carga de prueba de 24 VCA durante arranque, reset con EN y caída de alimentación. Medí la corriente de carga para detectar pulsos y distinguirlos de la fuga en reposo.
+2. Con RTC sincronizado y una carga de prueba, programá las zonas a un minuto y fijá un horario futuro cercano. Medí que se apague la zona 1, que ambas queden apagadas alrededor de un segundo y que solo después se active la zona 2. Probá `/detener` durante zona activa y durante la pausa.
+3. Mientras corre una zona manual, bloqueá el acceso a Telegram o apagá el router. Medí que se desactive el SSR al cumplirse el minuto. Con el RTC válido, dejá iniciar el siguiente turno offline.
 4. Reiniciá durante el minuto programado y cortá la alimentación durante un ciclo. Verificá que no se inicie ni reanude. Cortá la alimentación del RTC y retirale la pila, reiniciá sin red y confirmá que el automático quede bloqueado. Reconectá el RTC y el Wi-Fi para recuperar la hora por NTP.
-5. Probá `/estado` desde dos chats privados autorizados, un tercer remitente, un grupo y con la lista vacía. Probá enviar un manual con el equipo offline, volver a conectar y verificar que no se ejecute. Comprobá que una pérdida de Wi-Fi con credenciales guardadas deje el portal cerrado. Para probar el alta de nuevo, usá `borrar-config` por USB. Hacé una prueba final con válvulas solo después de verificar los contactos con la carga de prueba.
+5. Probá `/estado` desde dos chats privados autorizados, un tercer remitente, un grupo y con la lista vacía. Probá enviar un manual con el equipo offline, volver a conectar y verificar que no se ejecute. Comprobá que una pérdida de Wi-Fi con credenciales guardadas deje el portal cerrado. Para probar el alta de nuevo, usá `borrar-config` por USB. Hacé una prueba final con válvulas solo después de verificar las salidas con la carga de prueba.

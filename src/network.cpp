@@ -16,7 +16,7 @@
 #endif
 
 namespace {
-constexpr uint8_t WifiLed = 27;
+constexpr uint8_t WifiLed = 18;
 constexpr uint32_t ForgetCursorAfter = 6UL * 24 * 60 * 60 * 1000;
 constexpr uint32_t ReplyLifetime = 30000;
 constexpr uint32_t ReplyRetryDelay = 1000;

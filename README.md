@@ -4,11 +4,11 @@ Controlador de dos zonas para reemplazar un Rain Bird E-Class. Arranca con el au
 
 ## Circuito de baja tensión
 
-![Circuito de 24 VCA con el fusible, los contactos normalmente abiertos y el común de las dos válvulas](docs/img/circuito-valvulas.svg)
+![Circuito de 24 VCA con el fusible, los dos SSR de salida CA y el común de las dos válvulas](docs/img/circuito-valvulas.svg)
 
-![Alimentación de 5 V, conexiones del DS3231, interfaz de los relés y LED Wi-Fi](docs/img/circuito-control.svg)
+![Alimentación de 5 V, conexiones del DS3231, entradas directas de los SSR a 3,3 V y LED Wi-Fi](docs/img/circuito-control.svg)
 
-Los diagramas muestran las conexiones desde el secundario aislado. Antes de conectar las válvulas, verificá la fuente, los niveles de entrada del módulo y el estado de los contactos durante el arranque. [Mapa de borneras y pruebas de banco](docs/cableado.md)
+Los diagramas muestran las conexiones desde el secundario aislado. Antes de conectar las válvulas, verificá la fuente, la compatibilidad de las salidas SSR con 24 VCA y que las zonas queden apagadas durante el arranque. [Mapa de borneras y pruebas de banco](docs/cableado.md)
 
 ## Compilar y cargar
 
@@ -30,7 +30,7 @@ Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispos
 2. Desde el celular, conectate a **Riego Allende** y tocá la notificación para iniciar sesión en la red. Si no aparece, mantené la conexión aunque el teléfono avise que no hay internet y escribí [http://192.168.4.1/](http://192.168.4.1/) en el navegador.
 3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. El primer ID que cargues en el orden del formulario será el administrador. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
 4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
-5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los relés en banco, enviá `/activar`.
+5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los SSR en banco, enviá `/activar`.
 
 El portal cierra al guardar la configuración o después de diez minutos. Si el ESP32 ya tiene guardado un nombre de red o un token, el portal queda cerrado incluso cuando falla la conexión o cambia el router. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
 

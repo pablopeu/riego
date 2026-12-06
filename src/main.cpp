@@ -15,8 +15,8 @@ QueueHandle_t setupRequests;
 std::atomic<uint8_t> telegramMenuState{0};
 
 namespace {
-constexpr gpio_num_t Relay1 = GPIO_NUM_25;
-constexpr gpio_num_t Relay2 = GPIO_NUM_26;
+constexpr gpio_num_t Relay1 = GPIO_NUM_23;
+constexpr gpio_num_t Relay2 = GPIO_NUM_19;
 constexpr uint8_t RtcAddress = 0x68;
 constexpr uint8_t RtcControl = 0x0e;
 constexpr uint8_t RtcStatus = 0x0f;
