@@ -28,7 +28,7 @@ Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispos
 
 1. Conectá la placa por USB y reiniciala con EN. Si todavía no tiene Wi-Fi ni token del bot configurados, el ESP32 abre la red **Riego Allende** sin contraseña.
 2. Desde el celular, conectate a **Riego Allende** y tocá la notificación para iniciar sesión en la red. Si no aparece, mantené la conexión aunque el teléfono avise que no hay internet y escribí [http://192.168.4.1/](http://192.168.4.1/) en el navegador.
-3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
+3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. El primer ID que cargues en el orden del formulario será el administrador. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
 4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
 5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los relés en banco, enviá `/activar`.
 
@@ -90,7 +90,10 @@ Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preco
 | `/apagar` | Corta el ciclo y guarda la pausa en NVS. |
 | `/manual 1 5` | Arranca la zona 1 durante cinco minutos si no hay un ciclo en curso. |
 | `/detener` | Corta el ciclo y conserva el modo automático o pausado. |
+| `/agregar_usuario 123456789` | Agrega y guarda un ID autorizado, hasta un máximo de cinco usuarios en total. Solo el administrador puede usarlo. |
 | `/ayuda` | Muestra comandos y ejemplos. |
+
+El administrador es el primer ID de la lista, haya salido del portal o de la plantilla de fábrica. Los IDs agregados por Telegram quedan al final y mantienen sus permisos tras reiniciar. Los demás usuarios autorizados pueden seguir usando los comandos de riego.
 
 El automático ejecuta zona 1, un segundo con las dos salidas apagadas y zona 2. Guarda la fecha local antes de abrir la primera válvula. Si se corta la alimentación o el ESP32 se reinicia, las zonas quedan apagadas y el controlador espera un turno futuro. También omite el turno si coincide con un ciclo manual. Un reloj inválido bloquea el automático. Cuando hay internet, el ESP32 corrige la hora del DS3231 por NTP y guarda UTC; la hora admite fechas desde 2024 hasta el final de 2037 con este núcleo de Arduino-ESP32.
 

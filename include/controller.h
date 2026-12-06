@@ -20,12 +20,13 @@ struct Schedule {
 
 enum class Phase { Idle, Zone1, Gap, Zone2 };
 enum class Result { Ok, Busy, StorageError };
-enum class Action { Invalid, Status, Program, Enable, Pause, Manual, Stop, Help };
+enum class Action { Invalid, Status, Program, Enable, Pause, Manual, Stop, Help, AddUser };
 struct Command {
     Action action = Action::Invalid;
     uint16_t minute = 0;
     uint8_t first = 0;
     uint8_t second = 0;
+    int64_t userId = 0;
 };
 
 bool validSchedule(const Schedule &schedule);

@@ -83,6 +83,16 @@ Command parseCommand(const char *text) {
         if (is("/detener")) return {Action::Stop};
         if (is("/ayuda") || is("/start")) return {Action::Help};
     }
+    if (is("/agregar_usuario")) {
+        const char *endId = arg;
+        while (digit(*endId)) ++endId;
+        const size_t digits = endId - arg;
+        char id[20]{};
+        if (!digits || digits >= sizeof(id) || *spaces(endId)) return {};
+        std::memcpy(id, arg, digits);
+        Command command{Action::AddUser};
+        return parseUserId(id, command.userId) ? command : Command{};
+    }
     if (is("/manual")) {
         int zone = number(arg);
         if (spaces(arg) == arg) return {};

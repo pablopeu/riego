@@ -53,8 +53,8 @@ public:
         xQueueReset(replies);
     }
 
-    void process(const NetworkConfig &config, uint32_t now) {
-        if (!telegramEnabled(config) || !validUtc(time(nullptr))) return;
+    void process(uint32_t now) {
+        if (!telegramEnabled(config_) || !validUtc(time(nullptr))) return;
         if (now - lastPoll_ < 1500) return;
         lastPoll_ = now;
         if (ready_ && now - lastUpdate_ >= ForgetCursorAfter) reset();
@@ -77,7 +77,7 @@ public:
         body["allowed_updates"][0] = "message";
 
         JsonDocument response;
-        if (!call(config, "getUpdates", body, filter, response)) {
+        if (!call(config_, "getUpdates", body, filter, response)) {
             reset();
             lastPoll_ = millis();
             return;
@@ -104,17 +104,11 @@ public:
 
         Reply reply;
         if (xQueueReceive(replies, &reply, 0) == pdTRUE) {
-            JsonDocument send;
-            send["chat_id"] = reply.chat;
-            send["text"] = reply.text;
-            JsonDocument replyFilter;
-            replyFilter["ok"] = true;
-            JsonDocument ack;
-            call(config, "sendMessage", send, replyFilter, ack);
+            sendMessage(reply.chat, reply.text);
         }
     }
 
-    explicit Telegram(const NetworkConfig &config) : config_(config) {}
+    Telegram(NetworkConfig &config, Preferences &storage) : config_(config), storage_(storage) {}
 
 private:
     static bool call(const NetworkConfig &config, const char *method, const JsonDocument &body,
@@ -146,6 +140,37 @@ private:
         return !error && (response["ok"] | false);
     }
 
+    void sendMessage(int64_t chat, const char *text) {
+        JsonDocument body;
+        body["chat_id"] = chat;
+        body["text"] = text;
+        JsonDocument filter;
+        filter["ok"] = true;
+        JsonDocument response;
+        call(config_, "sendMessage", body, filter, response);
+    }
+
+    const char *addUser(int64_t sender, int64_t id) {
+        NetworkConfig updated = config_;
+        switch (updated.addUser(sender, id)) {
+            case AddUserResult::NotAdmin:
+                return "Solo el administrador puede agregar usuarios.";
+            case AddUserResult::InvalidId:
+                return "Ingresá un ID numérico válido.";
+            case AddUserResult::AlreadyAuthorized:
+                return "Ese usuario ya está autorizado.";
+            case AddUserResult::Full:
+                return "La lista ya tiene el máximo de cinco usuarios.";
+            case AddUserResult::Added:
+                if (storage_.putBytes("settings", &updated, sizeof(updated)) != sizeof(updated)) {
+                    return "No se pudo guardar el usuario.";
+                }
+                config_ = updated;
+                return "Usuario agregado a la lista de autorizados.";
+        }
+        return "No se pudo agregar el usuario.";
+    }
+
     void dispatch(JsonObjectConst update) {
         const auto message = update["message"];
         const auto from = message["from"];
@@ -157,11 +182,17 @@ private:
         const int64_t sent = message["date"] | int64_t{0};
         const char *text = message["text"] | "";
         if (chatId <= 0 || !*text || !fresh(sent, time(nullptr))) return;
-        Request request{parseCommand(text), chatId, sent, millis()};
+        const auto command = parseCommand(text);
+        if (command.action == Action::AddUser) {
+            sendMessage(chatId, addUser(sender, command.userId));
+            return;
+        }
+        Request request{command, chatId, sent, millis()};
         xQueueSend(requests, &request, 0);
     }
 
-    const NetworkConfig &config_;
+    NetworkConfig &config_;
+    Preferences &storage_;
     bool ready_ = false;
     int64_t cursor_ = 0;
     uint32_t lastUpdate_ = 0;
@@ -197,7 +228,7 @@ void networkTask(void *) {
     storage.begin("riego-net", false);
     NetworkConfig config = loadConfig(storage);
     Portal portal(config, storage);
-    Telegram telegram(config);
+    Telegram telegram(config, storage);
     connect(config);
 
     bool wasConnected = false;
@@ -257,7 +288,7 @@ void networkTask(void *) {
                 }
             }
         } else if (connected) {
-            telegram.process(config, now);
+            telegram.process(now);
         }
         delay(20);
     }

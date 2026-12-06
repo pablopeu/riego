@@ -171,7 +171,8 @@ void Portal::form(int status, const char *error) {
         "<input id=token name=token type=password maxlength=128 autocomplete=new-password "
         "aria-describedby=token-help></div><p id=token-help>"
         "Pegá el token de BotFather. Si lo dejás vacío, Telegram queda deshabilitado.</p><p id=users-help>"
-        "Ingresá hasta cinco IDs numéricos de Telegram. Cada campo vacío queda sin acceso.</p><div class=users>");
+        "Ingresá hasta cinco IDs numéricos de Telegram. El primero será el administrador. "
+        "Cada campo vacío queda sin acceso.</p><div class=users>");
     for (size_t i = 0; i < MaxUsers; ++i) {
         char field[250];
         char value[22]{};

@@ -197,7 +197,8 @@ void handleRequest(uint32_t now, int64_t scheduleTime) {
                          "/activar · Habilitar el próximo turno futuro\n"
                          "/apagar · Detener y pausar el automático\n"
                          "/manual 1 5 · Regar zona 1 por cinco minutos\n"
-                         "/detener · Cortar el ciclo en curso");
+                         "/detener · Cortar el ciclo en curso\n"
+                         "/agregar_usuario 123456789 · Autorizar un ID (solo administrador)");
                 break;
             case Action::Invalid:
                 snprintf(reply.text, sizeof(reply.text), "Comando o valores inválidos. Consultá /ayuda.");

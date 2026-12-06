@@ -231,6 +231,42 @@ void portalRequiresBothSettingsMissing() {
     TEST_ASSERT_FALSE(config.needsSetup());
 }
 
+void onlyFirstAuthorizedUserCanAddUsers() {
+    NetworkConfig config;
+    const auto add = [&](int64_t sender, int64_t target) {
+        return static_cast<int>(config.addUser(sender, target));
+    };
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::NotAdmin), add(14, 15));
+    config.users[1] = 14;
+    config.users[3] = 15;
+    TEST_ASSERT_TRUE(config.isAdmin(14));
+    TEST_ASSERT_FALSE(config.isAdmin(15));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::NotAdmin), add(15, 16));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::InvalidId), add(14, -1));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::AlreadyAuthorized), add(14, 15));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 16));
+    TEST_ASSERT_TRUE(config.isAdmin(14));
+    TEST_ASSERT_FALSE(config.isAdmin(16));
+    TEST_ASSERT_EQUAL(14, config.users[0]);
+    TEST_ASSERT_EQUAL(15, config.users[1]);
+    TEST_ASSERT_EQUAL(16, config.users[2]);
+    TEST_ASSERT_TRUE(authorized(true, 16, config.users));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 17));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 18));
+    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Full), add(14, 19));
+    TEST_ASSERT_FALSE(authorized(true, 19, config.users));
+}
+
+void addUserCommandAcceptsOnlyOnePositiveId() {
+    const auto command = parseCommand("/agregar_usuario 9223372036854775807 ");
+    TEST_ASSERT_EQUAL(static_cast<int>(Action::AddUser), static_cast<int>(command.action));
+    TEST_ASSERT_TRUE(command.userId == INT64_MAX);
+    for (const char *input : {"/agregar_usuario", "/agregar_usuario 0", "/agregar_usuario -2",
+                              "/agregar_usuario 1 2", "/agregar_usuario 9223372036854775808"}) {
+        TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand(input).action));
+    }
+}
+
 void portalDnsReturnsLocalIpv4() {
     constexpr uint8_t address[] = {192, 168, 4, 1};
     uint8_t query[64] = {0x12, 0x34, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0,
@@ -281,6 +317,8 @@ int main() {
     RUN_TEST(authorizationAndFreshness);
     RUN_TEST(parseStrictInput);
     RUN_TEST(portalRequiresBothSettingsMissing);
+    RUN_TEST(onlyFirstAuthorizedUserCanAddUsers);
+    RUN_TEST(addUserCommandAcceptsOnlyOnePositiveId);
     RUN_TEST(portalDnsReturnsLocalIpv4);
     RUN_TEST(portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress);
     return UNITY_END();
