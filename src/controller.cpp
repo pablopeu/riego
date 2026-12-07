@@ -5,6 +5,10 @@
 #include <limits>
 
 namespace {
+constexpr uint32_t CheckpointInterval = 10000;
+constexpr uint32_t ReservedWatering = CheckpointInterval + 1000;
+constexpr int64_t ResumeWindow = 60;
+
 bool validMinutes(unsigned minutes) {
     return minutes >= 1 && minutes <= 60;
 }
@@ -30,6 +34,22 @@ int number(const char *&text) {
 
 int64_t localDay(int64_t utc) {
     return (utc + BuenosAiresOffset) / DaySeconds;
+}
+
+ResumePoint point(Phase phase, int64_t utc, uint32_t duration, uint8_t zone2Minutes) {
+    if (utc == InvalidTime) return {};
+    // Da por consumido el tramo hasta el próximo guardado, con margen para el bucle de control.
+    const uint32_t left = duration > ReservedWatering ? duration - ReservedWatering : 0;
+    return {utc, left, phase, static_cast<uint8_t>(phase == Phase::Zone2 ? 0 : zone2Minutes), {}};
+}
+
+bool canResume(const Schedule &schedule, const ResumePoint &progress, int64_t utc) {
+    if (!schedule.enabled || !schedule.lastDay || progress.savedUtc <= 0 ||
+        utc < progress.savedUtc || utc - progress.savedUtc >= ResumeWindow ||
+        progress.remainingMs > 60 * 60000UL) return false;
+    if (progress.phase == Phase::Zone2) return progress.remainingMs > 0 && progress.zone2Minutes == 0;
+    return (progress.phase == Phase::Zone1 || progress.phase == Phase::Gap) &&
+           validMinutes(progress.zone2Minutes);
 }
 }
 
@@ -120,8 +140,24 @@ Command parseCommand(const char *text) {
     return {};
 }
 
-Controller::Controller(Schedule initial, Save save, Outputs outputs)
-    : schedule_(initial), save_(save), outputs_(outputs) {}
+Controller::Controller(Schedule initial, Save save, Outputs outputs, ResumePoint resume)
+    : schedule_(initial), resume_(resume), save_(save), outputs_(outputs) {}
+
+bool Controller::restore(uint32_t now, int64_t utc, bool powerReset) {
+    plan(utc);
+    if (resume_.phase == Phase::Idle) return false;
+    if (!powerReset || !canResume(schedule_, resume_, utc)) {
+        persist(schedule_, {});
+        return false;
+    }
+    followingMinutes_ = resume_.zone2Minutes;
+    const Phase phase = resume_.phase == Phase::Zone1 && !resume_.remainingMs ? Phase::Gap : resume_.phase;
+    const uint32_t duration = phase == Phase::Gap ? 1000 : resume_.remainingMs;
+    if (!checkpoint(phase, now, utc, duration)) return false;
+    cycle_ = Cycle::Automatic;
+    enter(phase, now, duration);
+    return true;
+}
 
 void Controller::plan(int64_t utc) {
     nextTurn_ = InvalidTime;
@@ -133,14 +169,23 @@ void Controller::plan(int64_t utc) {
     nextTurn_ = day * DaySeconds - BuenosAiresOffset + schedule_.minute * 60;
 }
 
-bool Controller::persist(const Schedule &candidate) {
-    if (!save_(candidate)) {
+bool Controller::persist(const Schedule &candidate, const ResumePoint &progress) {
+    if (!save_(candidate, progress)) {
         storageError_ = true;
         return false;
     }
     schedule_ = candidate;
+    resume_ = progress;
     storageError_ = false;
     return true;
+}
+
+bool Controller::checkpoint(Phase phase, uint32_t now, int64_t utc, uint32_t duration) {
+    lastCheckpoint_ = now;
+    if (utc == InvalidTime && resume_.phase == Phase::Idle) return true;
+    if (persist(schedule_, point(phase, utc, duration, followingMinutes_))) return true;
+    if (cycle_ == Cycle::Automatic) enter(Phase::Idle, now);
+    return false;
 }
 
 void Controller::enter(Phase phase, uint32_t now, uint32_t duration) {
@@ -162,13 +207,22 @@ Cycle Controller::tick(uint32_t now, int64_t utc, bool corrected) {
     if (wasBusy && remaining(now) == 0) {
         if (phase_ == Phase::Zone1 && followingMinutes_) {
             enter(Phase::Gap, now, 1000);
+            checkpoint(Phase::Gap, now, utc, 1000);
         } else if (phase_ == Phase::Gap) {
-            enter(Phase::Zone2, now, followingMinutes_ * 60000UL);
-            followingMinutes_ = 0;
+            const uint32_t duration = followingMinutes_ * 60000UL;
+            if (checkpoint(Phase::Zone2, now, utc, duration)) {
+                enter(Phase::Zone2, now, duration);
+                followingMinutes_ = 0;
+            }
         } else {
             completed = cycle_;
             enter(Phase::Idle, now);
+            if (completed == Cycle::Automatic && resume_.phase != Phase::Idle) persist(schedule_, {});
         }
+    } else if (cycle_ == Cycle::Automatic &&
+               (corrected || now - lastCheckpoint_ >= CheckpointInterval ||
+                (utc == InvalidTime && resume_.phase != Phase::Idle))) {
+        checkpoint(phase_, now, utc, remaining(now));
     }
 
     if (corrected || utc == InvalidTime || nextTurn_ == InvalidTime) {
@@ -182,10 +236,12 @@ Cycle Controller::tick(uint32_t now, int64_t utc, bool corrected) {
 
     Schedule candidate = schedule_;
     candidate.lastDay = static_cast<uint32_t>(localDay(utc));
-    if (!persist(candidate)) return completed;
-    followingMinutes_ = schedule_.zone2;
+    const uint32_t duration = candidate.zone1 * 60000UL;
+    if (!persist(candidate, point(Phase::Zone1, utc, duration, candidate.zone2))) return completed;
+    lastCheckpoint_ = now;
+    followingMinutes_ = candidate.zone2;
     cycle_ = Cycle::Automatic;
-    enter(Phase::Zone1, now, schedule_.zone1 * 60000UL);
+    enter(Phase::Zone1, now, duration);
     return completed;
 }
 
@@ -197,13 +253,14 @@ Result Controller::apply(Command command, uint32_t now, int64_t utc) {
             candidate.enabled = 0;
             schedule_.enabled = 0;
             plan(utc);
-            return persist(candidate) ? Result::Ok : Result::StorageError;
+            return persist(candidate, {}) ? Result::Ok : Result::StorageError;
         case Action::Stop:
             enter(Phase::Idle, now);
+            if (resume_.phase != Phase::Idle && !persist(candidate, {})) return Result::StorageError;
             break;
         case Action::Enable:
             candidate.enabled = 1;
-            if (!persist(candidate)) return Result::StorageError;
+            if (!persist(candidate, cycle_ == Cycle::Automatic ? resume_ : ResumePoint{})) return Result::StorageError;
             plan(utc);
             break;
         case Action::Program: {
@@ -211,7 +268,7 @@ Result Controller::apply(Command command, uint32_t now, int64_t utc) {
             candidate.minute = command.minute;
             candidate.zone1 = command.first;
             candidate.zone2 = command.second;
-            if (!persist(candidate)) return Result::StorageError;
+            if (!persist(candidate, cycle_ == Cycle::Automatic ? resume_ : ResumePoint{})) return Result::StorageError;
             if (changedTime) plan(utc);
             break;
         }

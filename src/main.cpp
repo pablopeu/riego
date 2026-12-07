@@ -5,7 +5,9 @@
 #include <ctime>
 #include <sys/time.h>
 #include <driver/gpio.h>
+#include <esp_ota_ops.h>
 #include <esp_sntp.h>
+#include <esp_system.h>
 #include "device.h"
 #include "telegram_menu.h"
 
@@ -23,8 +25,15 @@ constexpr uint8_t RtcControl = 0x0e;
 constexpr uint8_t RtcStatus = 0x0f;
 constexpr uint8_t OscillatorStopped = 0x80;
 
+struct StoredProgram {
+    ResumePoint resume;
+    Schedule schedule;
+    uint32_t firmwareId;
+};
+
 Preferences storage;
 Controller *controller;
+uint32_t firmwareId;
 std::atomic<bool> ntpPending{false};
 int64_t utc = InvalidTime;
 int64_t lastObserved = InvalidTime;
@@ -42,8 +51,9 @@ void outputs(uint8_t zone) {
     if (zone == 2) gpio_set_level(Relay2, 1);
 }
 
-bool saveSchedule(const Schedule &schedule) {
-    return storage.putBytes("schedule", &schedule, sizeof(schedule)) == sizeof(schedule);
+bool saveSchedule(const Schedule &schedule, const ResumePoint &resume) {
+    const StoredProgram program{resume, schedule, firmwareId};
+    return storage.putBytes("schedule", &program, sizeof(program)) == sizeof(program);
 }
 
 bool rtcRead(uint8_t address, uint8_t *data, uint8_t size) {
@@ -196,9 +206,13 @@ void handleRequest(int64_t scheduleTime) {
     const auto result = controller->apply(request.command, now, scheduleTime);
     publishMenuState();
     if (result == Result::StorageError) {
-        snprintf(reply.text, sizeof(reply.text), request.command.action == Action::Pause ?
-                 "Riego detenido y pausado en esta sesión. Falló el guardado de la pausa en NVS." :
-                 "No se pudo guardar el cambio en NVS.");
+        const char *error = "No se pudo guardar el cambio en NVS.";
+        if (request.command.action == Action::Pause) {
+            error = "Riego detenido y pausado en esta sesión. Falló el guardado de la pausa en NVS.";
+        } else if (request.command.action == Action::Stop) {
+            error = "Riego detenido. Falló el borrado del punto de reanudación en NVS.";
+        }
+        snprintf(reply.text, sizeof(reply.text), "%s", error);
     } else if (result == Result::Busy) {
         snprintf(reply.text, sizeof(reply.text), "Ya hay un ciclo en curso. Usá /detener para cortarlo.");
     } else {
@@ -248,12 +262,23 @@ void setup() {
     Serial.println("\nRiego ESP32 · salidas apagadas");
 
     storage.begin("riego", false);
+    memcpy(&firmwareId, esp_ota_get_app_description()->app_elf_sha256, sizeof(firmwareId));
     Schedule saved;
-    Schedule candidate;
-    if (storage.getBytesLength("schedule") == sizeof(candidate) &&
-        storage.getBytes("schedule", &candidate, sizeof(candidate)) == sizeof(candidate) &&
-        validSchedule(candidate)) saved = candidate;
-    static Controller irrigation(saved, saveSchedule, outputs);
+    ResumePoint resume;
+    const size_t storedLength = storage.getBytesLength("schedule");
+    if (storedLength == sizeof(StoredProgram)) {
+        StoredProgram previous;
+        if (storage.getBytes("schedule", &previous, sizeof(previous)) == sizeof(previous) &&
+            validSchedule(previous.schedule)) {
+            saved = previous.schedule;
+            if (previous.firmwareId == firmwareId) resume = previous.resume;
+        }
+    } else if (storedLength == sizeof(Schedule)) {
+        Schedule previous;
+        if (storage.getBytes("schedule", &previous, sizeof(previous)) == sizeof(previous) &&
+            validSchedule(previous)) saved = previous;
+    }
+    static Controller irrigation(saved, saveSchedule, outputs, resume);
     controller = &irrigation;
 
     setenv("TZ", "UTC0", 1);
@@ -261,15 +286,27 @@ void setup() {
     Wire.begin(21, 22, 100000);
     Wire.setTimeOut(25);
     utc = readClock();
+    const auto reason = esp_reset_reason();
+    const bool powerReset = reason == ESP_RST_POWERON || reason == ESP_RST_BROWNOUT;
+    if (powerReset && resume.phase != Phase::Idle && utc != InvalidTime) {
+        const int64_t firstReading = utc;
+        delay(1100);
+        utc = readClock();
+        if (utc != InvalidTime && (utc <= firstReading || utc - firstReading > 2)) {
+            utc = InvalidTime;
+            rtcReason = "lecturas incoherentes al volver la energía";
+        }
+    }
     lastObserved = utc;
     if (utc != InvalidTime) {
         timeval initial{static_cast<time_t>(utc), 0};
         settimeofday(&initial, nullptr);
     }
     lastRead = lastChange = millis();
-    controller->tick(lastRead, utc, true);
+    const bool resumed = controller->restore(lastRead, utc, powerReset);
     publishMenuState();
     Serial.printf("RTC %s · automático %s\n", rtcReason, saved.enabled ? "activo" : "pausado");
+    if (resumed) Serial.println("Riego automático retomado tras un corte breve");
     sntp_set_time_sync_notification_cb([](timeval *) { ntpPending = true; });
 
     requests = xQueueCreate(4, sizeof(Request));

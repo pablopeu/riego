@@ -102,7 +102,11 @@ La última fila muestra **Ayuda** y, solo para el administrador, **Agregar usuar
 
 El administrador es el primer ID de la lista, haya salido del portal o de la plantilla de fábrica. Los IDs agregados por Telegram quedan al final y mantienen sus permisos tras reiniciar. Los demás usuarios autorizados pueden seguir usando los comandos de riego.
 
-El automático ejecuta zona 1, un segundo con las dos salidas apagadas y zona 2. Guarda la fecha local antes de abrir la primera válvula. Si se corta la alimentación o el ESP32 se reinicia, las zonas quedan apagadas y el controlador espera un turno futuro. También omite el turno si coincide con un ciclo manual. Un reloj inválido bloquea el automático. Cuando hay internet, el ESP32 corrige la hora del DS3231 por NTP y guarda UTC; la hora admite fechas desde 2024 hasta el final de 2037 con este núcleo de Arduino-ESP32.
+El automático ejecuta zona 1, un segundo con las dos salidas apagadas y zona 2. Guarda la fecha local antes de abrir la primera válvula y omite el turno si coincide con un ciclo manual. Un reloj inválido bloquea el automático. Cuando hay internet, el ESP32 corrige la hora del DS3231 por NTP. El RTC guarda UTC y admite fechas desde 2024 hasta el final de 2037 con este núcleo de Arduino-ESP32.
+
+Durante el riego automático, el ESP32 guarda en NVS la etapa y el tiempo pendiente al cambiar de zona y cada diez segundos. Si vuelve la alimentación con el RTC válido y la última marca tiene menos de 60 segundos, retoma la etapa pendiente. La diferencia incluye el tiempo entre el último guardado y el corte, por lo que un corte cerca del minuto puede quedar fuera. El guardado reserva hasta once segundos de riego para evitar repetir ese tramo. Después de un corte puede quedar sin regar parte de esa reserva.
+
+Los cortes largos, los reinicios por software o watchdog, un cambio de firmware, `/detener` y `/apagar` descartan la reanudación. Los ciclos manuales tampoco se retoman. El botón EN puede registrarse como un encendido en esta placa. Antes de usarlo durante una prueba de riego, detené el ciclo con `/detener`.
 
 Al terminar las dos zonas de un ciclo automático, el bot envía un aviso a los usuarios autorizados que ya usaron su chat privado. Si termina un riego manual, solo avisa a quien lo inició y vuelve a mostrar el botón **Riego manual**. El bot no envía resúmenes periódicos ni avisos de finalización para ciclos interrumpidos.
 

@@ -10,16 +10,18 @@ constexpr int64_t Day = 20793;
 constexpr int64_t Turn = Day * DaySeconds - BuenosAiresOffset + 390 * 60;
 
 Schedule recorded;
+ResumePoint recordedResume;
 bool allowSave;
 int saves;
 uint8_t zone;
 uint32_t dayAtFirstValve;
 Controller *active;
 
-bool save(const Schedule &value) {
+bool save(const Schedule &value, const ResumePoint &resume) {
     ++saves;
     if (!allowSave) return false;
     recorded = value;
+    recordedResume = resume;
     return true;
 }
 
@@ -61,7 +63,7 @@ void offlineSequenceAndGap() {
     TEST_ASSERT_EQUAL(2, zone);
     tick(122000, InvalidTime);
     TEST_ASSERT_EQUAL(0, zone);
-    TEST_ASSERT_EQUAL(1, saves);
+    TEST_ASSERT_EQUAL(2, saves);
 }
 
 void naturalAutomaticCompletionHappensOnceAfterBothZones() {
@@ -174,6 +176,114 @@ void resetDuringCycle() {
     reboot.tick(3000, Turn + DaySeconds);
     TEST_ASSERT_EQUAL(1, zone);
     TEST_ASSERT_EQUAL(Day + 1, recorded.lastDay);
+}
+
+void shortCutResumesZone1AndKeepsTheOriginalZone2Duration() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    tick(11000, Turn + 10);
+    irrigation.apply(parseCommand("/programar 07:00 5 6"), 11200, Turn + 10);
+    TEST_ASSERT_EQUAL(39000, recordedResume.remainingMs);
+    TEST_ASSERT_EQUAL(1, recordedResume.zone2Minutes);
+
+    outputs(0);
+    Controller reboot(recorded, save, outputs, recordedResume);
+    TEST_ASSERT_TRUE(reboot.restore(0, Turn + 40, true));
+    TEST_ASSERT_EQUAL(1, zone);
+    TEST_ASSERT_EQUAL(39000, reboot.remaining(0));
+    TEST_ASSERT_EQUAL(Day, recorded.lastDay);
+    TEST_ASSERT_EQUAL(420, recorded.minute);
+    TEST_ASSERT_EQUAL(6, recorded.zone2);
+    reboot.tick(39000, Turn + 79);
+    TEST_ASSERT_EQUAL(0, zone);
+    reboot.tick(39999, Turn + 79);
+    TEST_ASSERT_EQUAL(0, zone);
+    reboot.tick(40000, Turn + 80);
+    TEST_ASSERT_EQUAL(2, zone);
+    TEST_ASSERT_EQUAL(60000, reboot.remaining(40000));
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::Automatic), static_cast<int>(reboot.tick(100000, Turn + 140)));
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(recordedResume.phase));
+}
+
+void shortCutInTheGapWaitsBeforeStartingZone2() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    tick(61000, Turn + 60);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Gap), static_cast<int>(recordedResume.phase));
+
+    Controller reboot(recorded, save, outputs, recordedResume);
+    TEST_ASSERT_TRUE(reboot.restore(0, Turn + 90, true));
+    reboot.tick(999, Turn + 90);
+    TEST_ASSERT_EQUAL(0, zone);
+    reboot.tick(1000, Turn + 91);
+    TEST_ASSERT_EQUAL(2, zone);
+    TEST_ASSERT_EQUAL(60000, reboot.remaining(1000));
+}
+
+void shortCutResumesZone2WithoutRepeatingZone1() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    tick(61000, Turn + 60);
+    tick(62000, Turn + 61);
+    tick(82000, Turn + 81);
+
+    outputs(0);
+    Controller reboot(recorded, save, outputs, recordedResume);
+    TEST_ASSERT_TRUE(reboot.restore(0, Turn + 111, true));
+    TEST_ASSERT_EQUAL(2, zone);
+    TEST_ASSERT_EQUAL(29000, reboot.remaining(0));
+    TEST_ASSERT_EQUAL(static_cast<int>(Cycle::Automatic), static_cast<int>(reboot.tick(29000, Turn + 140)));
+    TEST_ASSERT_EQUAL(0, zone);
+}
+
+void longCutInvalidRtcAndSoftwareResetDoNotResume() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    const Schedule saved = recorded;
+    const ResumePoint progress = recordedResume;
+    outputs(0);
+
+    for (const auto now : {InvalidTime, Turn - 1, Turn + 60, Turn + 1000}) {
+        Controller reboot(saved, save, outputs, progress);
+        TEST_ASSERT_FALSE(reboot.restore(0, now, true));
+        TEST_ASSERT_EQUAL(0, zone);
+        TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(recordedResume.phase));
+    }
+    Controller softwareReset(saved, save, outputs, progress);
+    TEST_ASSERT_FALSE(softwareReset.restore(0, Turn + 12, false));
+    TEST_ASSERT_EQUAL(0, zone);
+    Controller nearLimit(saved, save, outputs, progress);
+    TEST_ASSERT_TRUE(nearLimit.restore(0, Turn + 59, true));
+    TEST_ASSERT_EQUAL(1, zone);
+}
+
+void stoppingAnAutomaticCycleAndCuttingAManualCycleDoNotResume() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    irrigation.apply(parseCommand("/detener"), 10000, Turn + 9);
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(recordedResume.phase));
+
+    irrigation.apply(parseCommand("/manual 1 5"), 11000, Turn + 10);
+    outputs(0);
+    Controller reboot(recorded, save, outputs, recordedResume);
+    TEST_ASSERT_FALSE(reboot.restore(0, Turn + 40, true));
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, reboot.nextTurn());
+}
+
+void failedCheckpointStopsTheValveAndFailedRestoreLeavesItOff() {
+    Controller irrigation(enabled(), save, outputs);
+    startAutomatic(irrigation);
+    allowSave = false;
+    tick(11000, Turn + 10);
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_TRUE(irrigation.storageError());
+
+    Controller reboot(recorded, save, outputs, recordedResume);
+    TEST_ASSERT_FALSE(reboot.restore(0, Turn + 30, true));
+    TEST_ASSERT_EQUAL(0, zone);
+    TEST_ASSERT_TRUE(reboot.storageError());
 }
 
 void failsClosedIfStartCannotBeSaved() {
@@ -382,6 +492,7 @@ void portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress() {
 
 void setUp() {
     recorded = {};
+    recordedResume = {};
     allowSave = true;
     saves = 0;
     zone = 0;
@@ -401,6 +512,12 @@ int main() {
     RUN_TEST(invalidRtcBlocksAndRecoverySkipsMinute);
     RUN_TEST(rebootInScheduledMinute);
     RUN_TEST(resetDuringCycle);
+    RUN_TEST(shortCutResumesZone1AndKeepsTheOriginalZone2Duration);
+    RUN_TEST(shortCutInTheGapWaitsBeforeStartingZone2);
+    RUN_TEST(shortCutResumesZone2WithoutRepeatingZone1);
+    RUN_TEST(longCutInvalidRtcAndSoftwareResetDoNotResume);
+    RUN_TEST(stoppingAnAutomaticCycleAndCuttingAManualCycleDoNotResume);
+    RUN_TEST(failedCheckpointStopsTheValveAndFailedRestoreLeavesItOff);
     RUN_TEST(failsClosedIfStartCannotBeSaved);
     RUN_TEST(correctionAndMissedTurns);
     RUN_TEST(enableAndProgramUseNextFutureTurn);
