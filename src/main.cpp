@@ -9,6 +9,7 @@
 #include <esp_sntp.h>
 #include <esp_system.h>
 #include "device.h"
+#include "recovery_button.h"
 #include "telegram_menu.h"
 
 QueueHandle_t requests;
@@ -20,6 +21,7 @@ std::atomic<uint8_t> telegramMenuState{0};
 namespace {
 constexpr gpio_num_t Relay1 = GPIO_NUM_23;
 constexpr gpio_num_t Relay2 = GPIO_NUM_19;
+constexpr uint8_t RecoveryPin = 4;
 constexpr uint8_t RtcAddress = 0x68;
 constexpr uint8_t RtcControl = 0x0e;
 constexpr uint8_t RtcStatus = 0x0f;
@@ -43,6 +45,7 @@ uint32_t lastChange;
 bool ntpSeen;
 int64_t manualChat;
 int64_t manualSender;
+RecoveryButton recoveryButton;
 
 void outputs(uint8_t zone) {
     if (zone != 1) gpio_set_level(Relay1, 0);
@@ -258,6 +261,7 @@ void setup() {
     outputs(0);
     gpio_set_direction(Relay1, GPIO_MODE_OUTPUT);
     gpio_set_direction(Relay2, GPIO_MODE_OUTPUT);
+    pinMode(RecoveryPin, INPUT_PULLUP);
     Serial.begin(115200);
     Serial.println("\nRiego ESP32 · salidas apagadas");
 
@@ -331,6 +335,10 @@ void loop() {
         xQueueSend(finishedCycles, &notice, 0);
     }
     if (requests) handleRequest(utc);
+    if (setupRequests && recoveryButton.update(digitalRead(RecoveryPin) == LOW, millis())) {
+        const auto request = SetupRequest::Recover;
+        xQueueOverwrite(setupRequests, &request);
+    }
     static char line[16];
     static size_t length = 0;
     static bool overflow = false;

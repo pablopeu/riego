@@ -3,6 +3,7 @@
 #include "controller.h"
 #include "network_config.h"
 #include "portal_dns.h"
+#include "recovery_button.h"
 #include "telegram_menu.h"
 
 namespace {
@@ -378,6 +379,31 @@ void portalRequiresBothSettingsMissing() {
     TEST_ASSERT_FALSE(config.needsSetup());
 }
 
+void recoveryButtonOnlyTriggersOncePerLongPress() {
+    RecoveryButton button;
+    TEST_ASSERT_FALSE(button.update(true, 100));
+    TEST_ASSERT_FALSE(button.update(false, 120));
+    TEST_ASSERT_FALSE(button.update(true, 200));
+    TEST_ASSERT_FALSE(button.update(true, 5199));
+    TEST_ASSERT_TRUE(button.update(true, 5200));
+    TEST_ASSERT_FALSE(button.update(true, 12000));
+    TEST_ASSERT_FALSE(button.update(false, 12100));
+    TEST_ASSERT_FALSE(button.update(true, 12110));
+    TEST_ASSERT_FALSE(button.update(true, 18000));
+    TEST_ASSERT_FALSE(button.update(false, 18100));
+    TEST_ASSERT_FALSE(button.update(false, 18135));
+    TEST_ASSERT_FALSE(button.update(true, 19000));
+    TEST_ASSERT_TRUE(button.update(true, 24000));
+}
+
+void recoveryButtonHoldSurvivesMillisWrap() {
+    RecoveryButton button;
+    constexpr uint32_t start = UINT32_MAX - 1000;
+    TEST_ASSERT_FALSE(button.update(true, start));
+    TEST_ASSERT_FALSE(button.update(true, start + 4999));
+    TEST_ASSERT_TRUE(button.update(true, start + 5000));
+}
+
 void onlyFirstAuthorizedUserCanAddUsers() {
     NetworkConfig config;
     const auto add = [&](int64_t sender, int64_t target) {
@@ -525,6 +551,8 @@ int main() {
     RUN_TEST(authorizationAndFreshness);
     RUN_TEST(parseStrictInput);
     RUN_TEST(portalRequiresBothSettingsMissing);
+    RUN_TEST(recoveryButtonOnlyTriggersOncePerLongPress);
+    RUN_TEST(recoveryButtonHoldSurvivesMillisWrap);
     RUN_TEST(onlyFirstAuthorizedUserCanAddUsers);
     RUN_TEST(addUserCommandAcceptsOnlyOnePositiveId);
     RUN_TEST(telegramButtonsReuseExistingCommands);

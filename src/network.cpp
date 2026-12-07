@@ -423,7 +423,6 @@ void networkTask(void *) {
     connect(config);
 
     bool wasConnected = false;
-    bool ntpStarted = false;
     if (config.needsSetup() && !portal.start()) Serial.println("No se pudo abrir el portal.");
     for (;;) {
         SetupRequest request;
@@ -442,10 +441,15 @@ void networkTask(void *) {
                 telegram.configurationChanged();
                 Serial.println("Configuración de Wi-Fi y Telegram borrada.");
             }
-            if (!config.needsSetup()) {
+            const bool recovery = request == SetupRequest::Recover;
+            if (!recovery && !config.needsSetup()) {
                 Serial.println("Portal cerrado: ya hay una configuración de Wi-Fi o Telegram.");
-            } else if (!portal.active() && !portal.start()) {
-                Serial.println("No se pudo abrir el portal.");
+            } else if (!portal.active()) {
+                if (!portal.start(recovery)) {
+                    Serial.println("No se pudo abrir el portal.");
+                } else if (recovery) {
+                    WiFi.disconnect();
+                }
             }
         }
 
@@ -456,10 +460,7 @@ void networkTask(void *) {
             telegram.reset();
             if (connected) {
                 Serial.println("Wi-Fi conectado");
-                if (!ntpStarted) {
-                    configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
-                    ntpStarted = true;
-                }
+                configTime(0, 0, "pool.ntp.org", "time.cloudflare.com");
             } else {
                 Serial.println("Wi-Fi desconectado");
             }
@@ -470,14 +471,16 @@ void networkTask(void *) {
         if (portal.active()) {
             if (portal.expired(now)) {
                 portal.stop();
+                connect(config);
             } else {
                 portal.process();
-                if (portal.takeSave()) {
+                bool botChanged;
+                if (portal.takeSave(botChanged)) {
                     delay(200); // Dar tiempo a que el navegador reciba la confirmación.
                     portal.stop();
                     connect(config);
                     telegram.reset();
-                    telegram.configurationChanged();
+                    if (botChanged) telegram.configurationChanged();
                 }
             }
         } else if (connected) {

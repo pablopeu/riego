@@ -8,11 +8,11 @@
 class Portal {
 public:
     Portal(NetworkConfig &config, Preferences &storage);
-    bool start();
+    bool start(bool recovery = false);
     void stop();
     bool active() const { return active_; }
     bool expired(uint32_t now) const { return now - opened_ >= 600000; }
-    bool takeSave();
+    bool takeSave(bool &botChanged);
     void process();
 
 private:
@@ -29,5 +29,7 @@ private:
     char nonce_[33]{};
     uint32_t opened_ = 0;
     bool active_ = false;
+    bool recovery_ = false;
     bool saved_ = false;
+    bool botChanged_ = false;
 };

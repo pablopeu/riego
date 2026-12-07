@@ -4,7 +4,7 @@
 #include <atomic>
 #include "network_config.h"
 
-enum class SetupRequest : uint8_t { Open, Clear };
+enum class SetupRequest : uint8_t { Open, Clear, Recover };
 
 struct Request {
     Command command;

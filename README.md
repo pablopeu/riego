@@ -6,7 +6,7 @@ Controlador de dos zonas para reemplazar un Rain Bird E-Class. Arranca con el au
 
 ![Circuito de 24 VCA con el fusible, los dos SSR de salida CA y el común de las dos válvulas](docs/img/circuito-valvulas.svg)
 
-![Alimentación de 5 V, conexiones del DS3231, entradas directas de los SSR a 3,3 V y LED Wi-Fi](docs/img/circuito-control.svg)
+![Alimentación de 5 V, conexiones del DS3231, entradas SSR a 3,3 V, LED Wi-Fi y pulsador de recuperación](docs/img/circuito-control.svg)
 
 Los diagramas muestran las conexiones desde el secundario aislado. Antes de conectar las válvulas, verificá la fuente, la compatibilidad de las salidas SSR con 24 VCA y que las zonas queden apagadas durante el arranque. [Mapa de borneras y pruebas de banco](docs/cableado.md)
 
@@ -32,9 +32,15 @@ Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispos
 4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
 5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los SSR en banco, enviá `/activar`.
 
-El portal cierra al guardar la configuración o después de diez minutos. Si el ESP32 ya tiene guardado un nombre de red o un token, el portal queda cerrado incluso cuando falla la conexión o cambia el router. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
+El portal cierra al guardar la configuración o después de diez minutos. Una pérdida de conexión no lo abre por sí sola si ya hay un nombre de red o un token guardado. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
 
-Por USB, enviá `config` y Enter en el monitor serie a 115200 baudios para volver a abrir una ventana vencida si todavía faltan ambos datos. Para cambiar el router, el token o la lista después del alta, enviá `borrar-config` y Enter. Ese comando borra el Wi-Fi, el token y los IDs y abre el portal para cargarlos de nuevo. El horario y los ajustes de riego se conservan.
+### Recuperar el acceso sin USB
+
+1. Conectá un pulsador normalmente abierto entre **GPIO 4** y **GND**. Mantenelo apretado **5 segundos** hasta que parpadee el LED.
+2. Conectate a **Riego Allende** y abrí [http://192.168.4.1/](http://192.168.4.1/). Para cambiar solo el Wi-Fi, completá sus campos y dejá Telegram vacío. Para conservar una configuración existente, dejá vacíos sus campos. Si ingresás IDs nuevos, cargá la lista completa y poné primero al administrador.
+3. Guardá. Si dejás vencer la ventana de diez minutos, el equipo vuelve a intentar la configuración anterior. El horario de riego se conserva y el DS3231 sigue gobernando el automático durante la ventana.
+
+Por USB, `config` vuelve a abrir una ventana de alta si todavía faltan Wi-Fi y token. `borrar-config` borra el Wi-Fi, el token y los IDs y abre un alta nueva. Ambos comandos usan el monitor serie a 115200 baudios.
 
 ### Obtener los IDs de Telegram
 
@@ -78,7 +84,7 @@ Copiá `include/secrets.example.h` a `include/secrets.h` para definir valores in
 #define TELEGRAM_ALLOWED_USER_IDS {123456789012LL, 987654321123LL}
 ```
 
-Usá la plantilla vacía si vas a hacer el alta desde el celular. Un token preconfigurado ya cuenta como configuración del bot y mantiene cerrado el portal. Los valores guardados en NVS tienen prioridad sobre la plantilla. Para volver al alta desde el celular, usá `borrar-config` por USB.
+Usá la plantilla vacía si vas a hacer el alta automática desde el celular. Un token preconfigurado ya cuenta como configuración del bot. Los valores guardados en NVS tienen prioridad sobre la plantilla. El pulsador permite cargar las credenciales del router desde el celular aunque el token ya esté configurado.
 
 ## Comandos
 
