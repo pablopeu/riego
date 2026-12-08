@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="860" viewBox="0 0 1080 860" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="975" viewBox="0 0 1080 975" role="img" aria-labelledby="title desc">
   <title id="title">Alimentación y señales del ESP32</title>
   <desc id="desc">El XL4015 alimenta al ESP32 por su pin 3V3 a través del puente removible JUSB1. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan los dos relés electromecánicos con disparo HIGH a 3,3 V. Cada entrada tiene un pull-down a GND. El XL4015 también alimenta el módulo de relés en una rama propia de 3,3 V. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4. Se prevén conectores opcionales para un display en el bus I²C y un encoder en GPIO 25, 26 y 27.</desc>
   <style>
@@ -8,7 +8,7 @@
     .small { font-size: 14px; fill: #425865; }
     .pin { font-size: 14px; font-weight: 700; }
   </style>
-  <rect width="1080" height="860" rx="18" fill="#f4f8f8"/>
+  <rect width="1080" height="975" rx="18" fill="#f4f8f8"/>
   <text class="title" x="40" y="55">Alimentación y señales del ESP32</text>
   <text class="small" x="40" y="83">DevKit de 38 pines · Control en la hilera derecha y encoder en la izquierda, con el USB abajo</text>
 
@@ -85,4 +85,8 @@
   <text class="label" x="571" y="751">Encoder mecánico</text>
   <text class="small" x="571" y="780">A → GPIO 25   ·   B → GPIO 26   ·   SW → GPIO 27</text>
   <text class="small" x="571" y="807">Común → GND lógico   ·   VCC (si existe) → 3V3 lógico</text>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" stroke-dasharray="6 5" x="40" y="849" width="1000" height="98" rx="10"/>
+  <text class="label" x="60" y="881">JRAIN1 · Sensor de lluvia de contacto seco NC</text>
+  <text class="small" x="60" y="908">1 NC → R4 (1 kΩ) → GPIO 13   ·   2 COM → GND lógico</text>
+  <text class="small" x="60" y="931">Lectura reservada para una actualización de firmware.</text>
 </svg>

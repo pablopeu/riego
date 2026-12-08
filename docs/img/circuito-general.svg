@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1050" viewBox="0 0 1220 1050" role="img" aria-labelledby="title desc">
-  <title id="title">Riego R03.1 · Alimentación y control</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1108" viewBox="0 0 1220 1108" role="img" aria-labelledby="title desc">
+  <title id="title">Riego R03.2 · Alimentación y control</title>
   <desc id="desc">Desde el secundario aislado de 24 VCA, la rama de válvulas pasa por F2 y los contactos normalmente abiertos de los relés. La rama electrónica pasa por F1, el puente BR1 y el capacitor C1. El módulo XL4015 U2 baja la continua filtrada a 3,3 V para el ESP32, el RTC y los relés. Se indican señales, conectores y retornos.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
@@ -21,8 +21,8 @@
     .dc-dot { fill: #076d62; }
     .ground-dot { fill: #475e6b; }
   </style>
-  <rect width="1220" height="1050" rx="18" fill="#edf3f4"/>
-  <text class="title" x="34" y="48">Riego R03.1 · Alimentación y control</text>
+  <rect width="1220" height="1108" rx="18" fill="#edf3f4"/>
+  <text class="title" x="34" y="48">Riego R03.2 · Alimentación y control</text>
   <text class="small" x="34" y="76">ESP32 clásico de 38 pines · 24 VCA desde el secundario aislado · Referencias para el PCB</text>
 
   <rect class="panel" x="30" y="100" width="1160" height="225" rx="12"/>
@@ -149,4 +149,7 @@
   <text class="label" x="776" y="921">JENC1 · Encoder opcional</text>
   <text class="small" x="776" y="946">A → GPIO 25 · B → GPIO 26 · SW → GPIO 27</text>
   <text class="small" x="776" y="970">Común → GND · VCC (si existe) → 3V3</text>
+  <rect class="part optional" x="30" y="1027" width="1160" height="52" rx="8"/>
+  <text class="label" x="49" y="1058">JRAIN1 · Sensor de lluvia</text>
+  <text class="small" x="299" y="1058">1 NC → R4 1 kΩ → GPIO 13 · 2 COM → GND lógico · lectura reservada para firmware futuro</text>
 </svg>

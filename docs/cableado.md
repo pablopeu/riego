@@ -1,12 +1,12 @@
-# Cableado y puesta en marcha · R03.1
+# Cableado y puesta en marcha · R03.2
 
 La entrada es el secundario aislado de **24 VCA** del Rain Bird. Identificá A, B, el común C y los dos conductores de estación antes de moverlos. El manual identifica las borneras en la sección XVI, páginas impresas 14–15. [Manual del Rain Bird E-Class](https://github.com/pablopeu/riego/blob/a54fec7/Riego%20Manual%20Rain-Bird.pdf)
 
-[Descargar el proyecto KiCad R03.1 con STEP, archivos láser, lista de materiales y reportes](Riego_KiCad_R03.1_XL4015.zip).
+[Descargar el proyecto KiCad R03.2 con STEP, archivos láser, lista de materiales y reportes](Riego_KiCad_R03.2_XL4015.zip).
 
 ## Esquema general
 
-![Plano general R03.1, con rectificación de 24 VCA, XL4015 único a 3,3 V y control de dos válvulas.](img/circuito-general.svg)
+![Plano general R03.2, con rectificación de 24 VCA, XL4015 único a 3,3 V y control de dos válvulas.](img/circuito-general.svg)
 
 Los fusibles alimentan ramas distintas. **F1** protege la electrónica antes del puente de cuatro diodos **D1–D4**. **F2** protege la CA de las válvulas. El borne común de campo **C** va a **AC_A**, separado de GND de continua. El puente rectificador comparte el secundario y la delimitación de sectores en la placa es física.
 
@@ -39,17 +39,22 @@ Dimensioná F1 y F2 por la corriente de arranque de la válvula y los pulsos de 
 | JSW1 | GPIO 4 y GND. Usá un pulsador normalmente abierto. |
 | U3, JLCD1 | 1 SCL (GPIO 22), 2 SDA (GPIO 21), 3 VCC a 3,3 V, 4 GND. |
 | JENC1 | 3,3 V, A (GPIO 25), B (GPIO 26), SW (GPIO 27), GND. |
+| JRAIN1 | 1 NC del sensor → GPIO 13 por R4 de 1 kΩ. 2 COM del sensor → GND lógico. |
 
 JLCD1 y JENC1 son opcionales. Mantené los pull-ups de I²C a **3,3 V** y verificá la dirección del display frente al DS3231 en `0x68`. En el ZS-042, si usás una CR2032 y la placa tiene un circuito de carga, abrilo retirando su diodo o resistencia en serie. Confirmá que quedó interrumpido antes de insertar la pila. [Circuito del ZS-042](https://dctrl.fi-b.unam.mx/~salva/Curso_AIDA_TIVA%20enero%202022/Docs_CIBM_SEIC/Info_RTR_DS3231/Diagrama%20y%20foto%20de%20%20Modulo%20ZS-042.pdf)
 
+JRAIN1 admite un **contacto seco normalmente cerrado** de un sensor higroscópico cableado. Usá los dos conductores del interruptor, sin inyectar tensión ni compartir el común de las válvulas. La bornera puede quedar vacía. Su lectura y el bloqueo por lluvia se implementarán en una revisión de firmware posterior. [Conexión NC de referencia](https://www.hunterirrigation.com/support/rain-clik-components)
+
+Para verificar JRAIN1 con la placa sin alimentación y el ESP32 retirado, medí aproximadamente 1 kΩ entre el borne 1 y el pad GPIO 13 de U1, y continuidad entre el borne 2 y TP2.
+
 ## PCB y láser
 
-En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva tres puentes aislados por arriba. Los pads del ESP32 miden **1,92 × 3,70 mm**. Los conectores de 2,54 mm usan pads oblongos de hasta **1,98 × 2,90 mm**. El plano marca pin 1, polaridades y entradas de cables. [Plano de montaje](img/PCB_R03.1_montaje.svg)
+En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva tres puentes aislados por arriba. Los pads del ESP32 miden **1,92 × 3,70 mm**. Los conectores de 2,54 mm usan pads oblongos de hasta **1,98 × 2,90 mm**. El plano marca pin 1, polaridades y entradas de cables. [Plano de montaje](img/PCB_R03.2_montaje.svg)
 
-1. Cargá el SVG de quemado como relleno. El negro es lo que se elimina del cobre, incluida la zona de antena. [Quemado del cobre](laser/R03.1_01_QUEMADO_COBRE.svg)
-2. Cargá el SVG de taladros como contornos en una operación aparte y aplicá la potencia de perforación. Los círculos representan el diámetro final y están agrupados por medida. [Círculos de taladro](laser/R03.1_02_TALADROS.svg)
+1. Cargá el SVG de quemado como relleno. El negro es lo que se elimina del cobre, incluida la zona de antena. [Quemado del cobre](laser/R03.2_01_QUEMADO_COBRE.svg)
+2. Cargá el SVG de taladros como contornos en una operación aparte y aplicá la potencia de perforación. Los círculos representan el diámetro final y están agrupados por medida. [Círculos de taladro](laser/R03.2_02_TALADROS.svg)
 
-Los dos SVG tienen la misma página de **149,86 × 86,36 mm**, a escala 1:1 y con el espejo de la cara del cobre incorporado. Importalos conservando el origen de página y comprobá su superposición antes de correr el trabajo. Se conserva el **83,19 % del cobre** mediante planos conectados e islas de cobre aisladas donde no llega un plano. El ZIP contiene también los DXF. [Vista positiva del cobre retenido](img/PCB_R03.1_cobre.svg)
+Los dos SVG tienen la misma página de **149,86 × 86,36 mm**, a escala 1:1 y con el espejo de la cara del cobre incorporado. Importalos conservando el origen de página y comprobá su superposición antes de correr el trabajo. Se conserva el **83,02 % del cobre** mediante planos conectados e islas de cobre aisladas donde no llega un plano. El ZIP contiene también los DXF. [Vista positiva del cobre retenido](img/PCB_R03.2_cobre.svg)
 
 Presentá sobre una impresión 1:1 el DevKit, el XL4015, el RTC, C1 y los portafusibles antes de preparar el cobre. Marcá los agujeros de montaje del XL4015 sobre el módulo real. Respetá la zona de antena indicada y retirale todo el cobre. Las referencias RV1/RV2 reservan supresión bidireccional para 24 VCA. Elegí el componente con la ficha del solenoide y confirmá su huella antes de poblarlo.
 

@@ -59,23 +59,23 @@ Tu programación queda guardada. La pila del reloj mantiene la hora mientras el 
 
 ## Construcción, firmware y pruebas
 
-### Hardware R03.1
+### Hardware R03.2
 
-El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos COM y NO. Un puente rectificador y un XL4015 ajustado a 3,3 V alimentan el ESP32, el RTC y el módulo externo de relés. El proyecto reserva conectores para display I²C y encoder.
+El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos COM y NO. Un puente rectificador y un XL4015 ajustado a 3,3 V alimentan el ESP32, el RTC y el módulo externo de relés. El proyecto reserva conectores para display I²C, encoder y un sensor de lluvia de contacto seco en JRAIN1. El soporte de lluvia queda pendiente en el firmware.
 
-![Vista 3D del PCB R03.1 con el ESP32, el XL4015 y el RTC montados.](docs/img/PCB_R03.1_vista3D.png)
+![Vista 3D del PCB R03.2 con el ESP32, el XL4015 y el RTC montados.](docs/img/PCB_R03.2_vista3D.png)
 
-- [Proyecto KiCad R03.1 y reportes de verificación](docs/Riego_KiCad_R03.1_XL4015.zip) · [Modelo STEP](docs/3d/Riego_R03.1_ensamblado.step)
-- [Plano de montaje visto desde arriba](docs/img/PCB_R03.1_montaje.svg) · [Vista del cobre retenido](docs/img/PCB_R03.1_cobre.svg)
-- [Quemado del cobre](docs/laser/R03.1_01_QUEMADO_COBRE.svg) y [círculos de taladro](docs/laser/R03.1_02_TALADROS.svg)
+- [Proyecto KiCad R03.2 y reportes de verificación](docs/Riego_KiCad_R03.2_XL4015.zip) · [Modelo STEP](docs/3d/Riego_R03.2_ensamblado.step)
+- [Plano de montaje visto desde arriba](docs/img/PCB_R03.2_montaje.svg) · [Vista del cobre retenido](docs/img/PCB_R03.2_cobre.svg)
+- [Quemado del cobre](docs/laser/R03.2_01_QUEMADO_COBRE.svg) y [círculos de taladro](docs/laser/R03.2_02_TALADROS.svg)
 - [Plano general de alimentación y control](docs/img/circuito-general.svg)
 - [Cableado, conexiones de campo y pruebas de banco](docs/cableado.md)
 
 ### Armado del PCB
 
-1. **Presentá los componentes.** Imprimí el plano de montaje a escala 1:1 y comprobá las huellas con las piezas reales. Marcá los agujeros del XL4015 sobre el módulo. Sus posiciones se definen al presentarlo en la placa. Confirmá también el margen de tensión del convertidor con el secundario aislado que vas a usar. [Plano de montaje](docs/img/PCB_R03.1_montaje.svg) · [Alimentación](docs/cableado.md#alimentación)
+1. **Presentá los componentes.** Imprimí el plano de montaje a escala 1:1 y comprobá las huellas con las piezas reales. Marcá los agujeros del XL4015 sobre el módulo. Sus posiciones se definen al presentarlo en la placa. Confirmá también el margen de tensión del convertidor con el secundario aislado que vas a usar. [Plano de montaje](docs/img/PCB_R03.2_montaje.svg) · [Alimentación](docs/cableado.md#alimentación)
 2. **Prepará el cobre y los agujeros.** Importá los dos SVG al 100 %, con el mismo origen y con el espejo que ya traen. Corré el quemado como relleno y los círculos como contornos en una pasada aparte. Verificá que la zona de la antena quede libre de cobre. [Preparación para el láser](docs/cableado.md#pcb-y-láser)
-3. **Soldá y montá.** Instalá los tres puentes aislados del plano, dejando W1 elevado unos 4,7 mm sobre la placa para pasar sobre R1. Alineá la banda de cada diodo con el pad 1 y los positivos de los electrolíticos con su marca. Montá el DS3231 con la pila hacia arriba y usá la hilera de cuatro pines en orden SCL, SDA, VCC y GND. Instalá el XL4015 sobre separadores aislantes y dejá el ESP32 fuera del zócalo hasta ajustar la fuente. La lista de materiales y las coordenadas de los puentes están en el ZIP. [Proyecto KiCad y lista de materiales](docs/Riego_KiCad_R03.1_XL4015.zip)
+3. **Soldá y montá.** Instalá los tres puentes aislados del plano, dejando W1 elevado unos 4,7 mm sobre la placa para pasar sobre R1. Alineá la banda de cada diodo con el pad 1 y los positivos de los electrolíticos con su marca. Montá el DS3231 con la pila hacia arriba y usá la hilera de cuatro pines en orden SCL, SDA, VCC y GND. Instalá el XL4015 sobre separadores aislantes y dejá el ESP32 fuera del zócalo hasta ajustar la fuente. La lista de materiales y las coordenadas de los puentes están en el ZIP. [Proyecto KiCad y lista de materiales](docs/Riego_KiCad_R03.2_XL4015.zip)
 
 ### Pruebas del PCB antes de conectar las válvulas
 
