@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="496" viewBox="0 0 1080 496" role="img" aria-labelledby="title desc">
   <title id="title">Circuito de válvulas de 24 VCA</title>
-  <desc id="desc">El secundario aislado alimenta el común C por la rama A. La rama B pasa por un fusible a las salidas CA de los dos SSR. Cada SSR está en serie con el solenoide de su zona.</desc>
+  <desc id="desc">El secundario aislado alimenta el común C por la rama A. La rama B pasa por un fusible a los contactos COM de los dos relés. Cada contacto NO alimenta el solenoide de su zona. Los contactos NC quedan libres.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
     .title { font-size: 30px; font-weight: 700; }
@@ -33,10 +33,10 @@
   <g>
     <path fill="none" stroke="#425865" stroke-width="3" stroke-linecap="round" d="M682 229H747"/>
     <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="521" y="198" width="161" height="62" rx="8"/>
-    <text class="label" x="601.5" y="225" text-anchor="middle">SSR 1</text>
-    <text class="small" x="601.5" y="247" text-anchor="middle">Salida CA</text>
-    <text class="pin" x="537" y="233">~</text>
-    <text class="pin" x="656" y="233">~</text>
+    <text class="label" x="601.5" y="225" text-anchor="middle">Relé 1</text>
+    <text class="small" x="601.5" y="247" text-anchor="middle">Contacto NA</text>
+    <text class="pin" x="533" y="233">COM</text>
+    <text class="pin" x="670" y="233" text-anchor="end">NO</text>
     <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="747" y="198" width="183" height="62" rx="8"/>
     <text class="label" x="838.5" y="225" text-anchor="middle">Válvula 1</text>
     <text class="small" x="838.5" y="247" text-anchor="middle">Solenoide de 24 VCA</text>
@@ -44,15 +44,15 @@
   <g transform="translate(0 153)">
     <path fill="none" stroke="#425865" stroke-width="3" stroke-linecap="round" d="M682 229H747"/>
     <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="521" y="198" width="161" height="62" rx="8"/>
-    <text class="label" x="601.5" y="225" text-anchor="middle">SSR 2</text>
-    <text class="small" x="601.5" y="247" text-anchor="middle">Salida CA</text>
-    <text class="pin" x="537" y="233">~</text>
-    <text class="pin" x="656" y="233">~</text>
+    <text class="label" x="601.5" y="225" text-anchor="middle">Relé 2</text>
+    <text class="small" x="601.5" y="247" text-anchor="middle">Contacto NA</text>
+    <text class="pin" x="533" y="233">COM</text>
+    <text class="pin" x="670" y="233" text-anchor="end">NO</text>
     <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="747" y="198" width="183" height="62" rx="8"/>
     <text class="label" x="838.5" y="225" text-anchor="middle">Válvula 2</text>
     <text class="small" x="838.5" y="247" text-anchor="middle">Solenoide de 24 VCA</text>
   </g>
 
   <text class="small" x="40" y="450">A y B también alimentan la fuente regulada de 5 V por una derivación con protección propia.</text>
-  <text class="small" x="40" y="474">El borne MV y las salidas de los canales 3 y 4, si existen, quedan libres.</text>
+  <text class="small" x="40" y="474">Los bornes NC de ambos relés y MV del Rain Bird quedan libres.</text>
 </svg>

@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="698" viewBox="0 0 1080 698" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="860" viewBox="0 0 1080 860" role="img" aria-labelledby="title desc">
   <title id="title">Alimentación y señales del ESP32</title>
-  <desc id="desc">La fuente regulada alimenta el ESP32 a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan directamente los dos SSR a 3,3 V, cada uno con un pull-down a GND. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4.</desc>
+  <desc id="desc">La fuente regulada alimenta el ESP32 a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan los dos relés electromecánicos con disparo HIGH a 3,3 V. Cada entrada tiene un pull-down a GND. Un regulador de 3,3 V alimenta el módulo de relés desde la fuente de 5 V. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4. Se prevén conectores opcionales para un display en el bus I²C y un encoder en GPIO 25, 26 y 27.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
     .title { font-size: 30px; font-weight: 700; }
@@ -8,9 +8,9 @@
     .small { font-size: 14px; fill: #425865; }
     .pin { font-size: 14px; font-weight: 700; }
   </style>
-  <rect width="1080" height="698" rx="18" fill="#f4f8f8"/>
+  <rect width="1080" height="860" rx="18" fill="#f4f8f8"/>
   <text class="title" x="40" y="55">Alimentación y señales del ESP32</text>
-  <text class="small" x="40" y="83">GPIO en la hilera derecha del DevKit de 38 pines, con el USB abajo</text>
+  <text class="small" x="40" y="83">DevKit de 38 pines · Control en la hilera derecha y encoder en la izquierda, con el USB abajo</text>
 
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="119" width="257" height="97" rx="10"/>
   <text class="label" x="60" y="152">Fuente regulada</text>
@@ -21,9 +21,9 @@
   <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 153H351M297 185H351"/>
   <rect x="351" y="119" width="689" height="97" rx="10" fill="#fbf4ef" stroke="#d4ae9e" stroke-width="1.5"/>
   <text class="pin" x="373" y="158">+5 V</text>
-  <text class="small" x="455" y="158">Alimentación 5V/VIN del ESP32</text>
+  <text class="small" x="455" y="158">A 5V/VIN del ESP32 y al regulador de 3,3 V del módulo de relés</text>
   <text class="pin" x="373" y="190">GND</text>
-  <text class="small" x="455" y="190">Retorno común de fuente, ESP32, DS3231 y entradas SSR</text>
+  <text class="small" x="455" y="190">Retorno común de fuente, ESP32, DS3231 y módulo de relés</text>
 
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="244" width="257" height="356" rx="10"/>
   <text class="label" x="60" y="278">ESP32 clásico</text>
@@ -55,9 +55,9 @@
   <text class="pin" x="562" y="422">GND</text>
   <text class="pin" x="562" y="510">GND</text>
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="825" y="407" width="215" height="101" rx="10"/>
-  <text class="label" x="846" y="434">Control SSR a 3,3 V</text>
-  <text class="pin" x="846" y="454">IN1 (+) · zona 1</text>
-  <text class="pin" x="846" y="484">IN2 (+) · zona 2</text>
+  <text class="label" x="846" y="434">Relés · modo HIGH</text>
+  <text class="pin" x="846" y="454">IN1 · zona 1</text>
+  <text class="pin" x="846" y="484">IN2 · zona 2</text>
 
   <path fill="none" stroke="#38598c" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 538H406M536 538H568M747 538H825"/>
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="406" y="521" width="130" height="34" rx="6"/>
@@ -71,6 +71,17 @@
   <text class="pin" x="543.5" y="589" text-anchor="middle">Pulsador NA · Recuperación</text>
   <text class="pin" x="845" y="589">GND</text>
 
-  <text class="small" x="40" y="645">* Resistencias provisionales. Conectá el GND del módulo o el borne − de cada entrada al GND lógico.</text>
-  <text class="small" x="40" y="669">Si el módulo tiene VCC propio, alimentalo según su ficha. El común C de campo queda separado del GND lógico.</text>
+  <text class="small" x="40" y="636">* Resistencias provisionales. VCC del módulo de relés a su regulador de 3,3 V. GND al retorno lógico.</text>
+  <text class="small" x="40" y="660">El común C de campo queda separado del GND lógico.</text>
+
+  <text class="label" x="40" y="704">Conectores opcionales para una ampliación futura</text>
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" stroke-dasharray="6 5" x="40" y="721" width="489" height="112" rx="10"/>
+  <text class="label" x="60" y="751">Display I²C · bus compartido con el RTC</text>
+  <text class="small" x="60" y="780">SDA → GPIO 21   ·   SCL → GPIO 22</text>
+  <text class="small" x="60" y="807">VCC → 3V3 lógico   ·   GND → GND lógico</text>
+
+  <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" stroke-dasharray="6 5" x="551" y="721" width="489" height="112" rx="10"/>
+  <text class="label" x="571" y="751">Encoder mecánico</text>
+  <text class="small" x="571" y="780">A → GPIO 25   ·   B → GPIO 26   ·   SW → GPIO 27</text>
+  <text class="small" x="571" y="807">Común → GND lógico   ·   VCC (si existe) → 3V3 lógico</text>
 </svg>

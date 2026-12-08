@@ -61,11 +61,11 @@ Tu programación queda guardada. La pila del reloj mantiene la hora mientras el 
 
 ### Componentes y circuito
 
-ESP32 clásico de 38 pines, RTC DS3231 con pila, dos SSR de salida CA para válvulas de 24 VCA con entradas compatibles con 3,3 V, LED, pulsador de recuperación y alimentación regulada de 5 V. El LED de GPIO 18 queda encendido cuando está activa la red propia.
+ESP32 clásico de 38 pines, RTC DS3231 con pila, módulo de dos relés electromecánicos con alimentación y entradas de 3,3 V para las válvulas de 24 VCA, LED, pulsador de recuperación, alimentación regulada de 5 V y regulador de 3,3 V para el módulo de relés. El LED de GPIO 18 queda encendido cuando está activa la red propia.
 
-![Circuito de 24 VCA con fusible, dos SSR y el común de las válvulas.](docs/img/circuito-valvulas.svg)
+![Circuito de 24 VCA con fusible, dos relés con contactos COM y NO y el común de las válvulas.](docs/img/circuito-valvulas.svg)
 
-![Alimentación de 5 V, DS3231, entradas SSR, LED y pulsador.](docs/img/circuito-control.svg)
+![Alimentación de 5 V, DS3231, módulo de relés, LED, pulsador y conexiones reservadas para display I²C y encoder.](docs/img/circuito-control.svg)
 
 Los esquemas parten del secundario aislado de 24 VCA. Consultá el [mapa de borneras, GPIO y pruebas de banco](docs/cableado.md). Un gabinete metálico puede reducir mucho el alcance de Wi-Fi. Probá la conexión con la tapa cerrada y acercate al equipo si la señal es débil.
 
@@ -118,4 +118,4 @@ pio test -e native
 pio test -e native --filter test_controller
 ```
 
-La suite nativa cubre la secuencia, el intervalo entre zonas, el calendario semanal, el próximo turno, los cambios de hora, la pérdida de reloj, los reinicios, la recuperación breve y larga, la persistencia simulada, la migración y las reglas de acceso de la API. Las capturas se toman de la interfaz del equipo servida por la demostración. La radio, el portal cautivo en teléfonos reales, la pila del RTC, la conmutación de los SSR y la recuperación con el pulsador requieren [pruebas de banco](docs/cableado.md#pruebas-de-banco).
+La suite nativa cubre la secuencia, el intervalo entre zonas, el calendario semanal, el próximo turno, los cambios de hora, la pérdida de reloj, los reinicios, la recuperación breve y larga, la persistencia simulada, la migración y las reglas de acceso de la API. Las capturas se toman de la interfaz del equipo servida por la demostración. La radio, el portal cautivo en teléfonos reales, la pila del RTC, la conmutación de los relés y la recuperación con el pulsador requieren [pruebas de banco](docs/cableado.md#pruebas-de-banco).
