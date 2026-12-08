@@ -59,13 +59,15 @@ Tu programación queda guardada. La pila del reloj mantiene la hora mientras el 
 
 ## Construcción, firmware y pruebas
 
-### Hardware R03
+### Hardware R03.1
 
 El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos COM y NO. Un puente rectificador y un XL4015 ajustado a 3,3 V alimentan el ESP32, el RTC y el módulo externo de relés. El proyecto reserva conectores para display I²C y encoder.
 
-![Vista 3D del PCB R03 con el ESP32, el XL4015 y el RTC montados.](docs/img/PCB_R03_vista3D.png)
+![Vista 3D del PCB R03.1 con el ESP32, el XL4015 y el RTC montados.](docs/img/PCB_R03.1_vista3D.png)
 
-- [Proyecto KiCad R03, STEP, archivos para láser y reportes de verificación](docs/Riego_KiCad_R03_XL4015.zip)
+- [Proyecto KiCad R03.1 y reportes de verificación](docs/Riego_KiCad_R03.1_XL4015.zip) · [Modelo STEP](docs/3d/Riego_R03.1_ensamblado.step)
+- [Plano de montaje visto desde arriba](docs/img/PCB_R03.1_montaje.svg) · [Vista del cobre retenido](docs/img/PCB_R03.1_cobre.svg)
+- [Quemado del cobre](docs/laser/R03.1_01_QUEMADO_COBRE.svg) y [círculos de taladro](docs/laser/R03.1_02_TALADROS.svg)
 - [Plano general de alimentación y control](docs/img/circuito-general.svg)
 - [Cableado, conexiones de campo y pruebas de banco](docs/cableado.md)
 

@@ -37,8 +37,9 @@
   <text class="pin" x="272" y="589" text-anchor="end">GPIO 4</text>
 
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="568" y="244" width="472" height="154" rx="10"/>
-  <text class="label" x="706" y="279">RTC DS3231 con pila</text>
-  <text class="small" x="706" y="310">Pull-ups de SDA y SCL a 3,3 V</text>
+  <text class="label" x="706" y="279">DS3231 · usar la hilera de 4 pines</text>
+  <text class="small" x="706" y="309">1 SCL · 2 SDA · 3 VCC · 4 GND</text>
+  <text class="small" x="706" y="333">Pull-ups I²C a 3,3 V</text>
   <text class="pin" x="590" y="326">VCC</text>
   <text class="pin" x="590" y="356">SDA</text>
   <text class="pin" x="590" y="386">SCL</text>

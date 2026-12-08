@@ -1,12 +1,12 @@
-# Cableado y puesta en marcha · R03
+# Cableado y puesta en marcha · R03.1
 
 La entrada es el secundario aislado de **24 VCA** del Rain Bird. Identificá A, B, el común C y los dos conductores de estación antes de moverlos. El manual identifica las borneras en la sección XVI, páginas impresas 14–15. [Manual del Rain Bird E-Class](https://github.com/pablopeu/riego/blob/a54fec7/Riego%20Manual%20Rain-Bird.pdf)
 
-[Descargar el proyecto KiCad R03 con STEP, archivos láser, lista de materiales y reportes](Riego_KiCad_R03_XL4015.zip).
+[Descargar el proyecto KiCad R03.1 con STEP, archivos láser, lista de materiales y reportes](Riego_KiCad_R03.1_XL4015.zip).
 
 ## Esquema general
 
-![Plano general R03, con rectificación de 24 VCA, XL4015 único a 3,3 V y control de dos válvulas.](img/circuito-general.svg)
+![Plano general R03.1, con rectificación de 24 VCA, XL4015 único a 3,3 V y control de dos válvulas.](img/circuito-general.svg)
 
 Los fusibles alimentan ramas distintas. **F1** protege la electrónica antes del puente de cuatro diodos **D1–D4**. **F2** protege la CA de las válvulas. El borne común de campo **C** va a **AC_A**, separado de GND de continua. El puente rectificador comparte el secundario y la delimitación de sectores en la placa es física.
 
@@ -21,7 +21,7 @@ El único buck es un **XL4015 ajustado a 3,3 V**. Alimenta el pin **3V3** del De
 | C2 | 470 µF cerca de JREL1, en la rama del módulo de relés. |
 | C3, C4 | 100 µF y 100 nF cerca de la alimentación del DevKit. |
 | U2 | XL4015 sobre separadores aislantes. Cuatro pads de adaptación de 7 × 3,2 mm. Confirmá dónde caen los bornes reales antes de perforar o soldar los pines. |
-| U3 | RTC DS3231 sobre zócalo. Verificá orden de pines, orientación y acceso a la pila. |
+| U3 | DS3231 ZS-042 de 38–39 × 23 mm. Soldá una tira recta de cuatro pines en los agujeros del extremo corto y montala con la pila hacia arriba. El conector de seis pines queda libre. |
 
 **Antes de fabricar**, medí el pico de VRECT en vacío, durante el arranque y corte de una válvula, y con las tolerancias del transformador y de red consideradas. El XL4015 admite **36 VCC en operación** y **40 VCC de máximo absoluto**. El límite de un módulo puede ser menor por su capacitor o por otros componentes. Con 24 VCA nominales el pico ideal es 33,9 V antes de las caídas del puente. Con 30 VCA en el secundario llega a 42,4 V. Si el módulo no tiene margen, elegí un buck de 3,3 V con mayor rango de entrada y verificá sus conexiones. [Ficha XL4015](https://www.xlsemi.com/datasheet/XL4015-EN.pdf) · [Alimentación del ESP32-DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#power-supply-options)
 
@@ -37,14 +37,19 @@ Dimensioná F1 y F2 por la corriente de arranque de la válvula y los pulsos de 
 | JREL1 | 3,3 V, GND, IN1 (GPIO 23), IN2 (GPIO 19). Seleccioná HIGH en los dos canales. |
 | JLED1 | Ánodo (GPIO 18 por 680 Ω), cátodo (GND). |
 | JSW1 | GPIO 4 y GND. Usá un pulsador normalmente abierto. |
-| U3, JLCD1 | SCL (GPIO 22), SDA (GPIO 21), 3,3 V y GND. |
+| U3, JLCD1 | 1 SCL (GPIO 22), 2 SDA (GPIO 21), 3 VCC a 3,3 V, 4 GND. |
 | JENC1 | 3,3 V, A (GPIO 25), B (GPIO 26), SW (GPIO 27), GND. |
 
 JLCD1 y JENC1 son opcionales. Mantené los pull-ups de I²C a **3,3 V** y verificá la dirección del display frente al DS3231 en `0x68`. En el ZS-042, si usás una CR2032 y la placa tiene un circuito de carga, abrilo retirando su diodo o resistencia en serie. Confirmá que quedó interrumpido antes de insertar la pila. [Circuito del ZS-042](https://dctrl.fi-b.unam.mx/~salva/Curso_AIDA_TIVA%20enero%202022/Docs_CIBM_SEIC/Info_RTR_DS3231/Diagrama%20y%20foto%20de%20%20Modulo%20ZS-042.pdf)
 
 ## PCB y láser
 
-En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva cuatro puentes aislados por arriba. Los DXF están en milímetros, a escala 1:1, con origen común y orientados desde la cara del cobre. `Laser/00_Trabajo_laser.dxf` reúne aislamiento, taladros agrupados por diámetro y perímetro. El SVG de aislamiento usa relleno par/impar para conservar los huecos internos.
+En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva tres puentes aislados por arriba. Los pads del ESP32 miden **1,92 × 3,70 mm**. Los conectores de 2,54 mm usan pads oblongos de hasta **1,98 × 2,90 mm**. El plano marca pin 1, polaridades y entradas de cables. [Plano de montaje](img/PCB_R03.1_montaje.svg)
+
+1. Cargá el SVG de quemado como relleno. El negro es lo que se elimina del cobre, incluida la zona de antena. [Quemado del cobre](laser/R03.1_01_QUEMADO_COBRE.svg)
+2. Cargá el SVG de taladros como contornos en una operación aparte y aplicá la potencia de perforación. Los círculos representan el diámetro final y están agrupados por medida. [Círculos de taladro](laser/R03.1_02_TALADROS.svg)
+
+Los dos SVG tienen la misma página de **149,86 × 86,36 mm**, a escala 1:1 y con el espejo de la cara del cobre incorporado. Importalos conservando el origen de página y comprobá su superposición antes de correr el trabajo. Se conserva el **83,19 % del cobre** mediante planos conectados e islas de cobre aisladas donde no llega un plano. El ZIP contiene también los DXF. [Vista positiva del cobre retenido](img/PCB_R03.1_cobre.svg)
 
 Presentá sobre una impresión 1:1 el DevKit, el XL4015, el RTC, C1 y los portafusibles antes de preparar el cobre. Marcá los agujeros de montaje del XL4015 sobre el módulo real. Respetá la zona de antena indicada y retirale todo el cobre. Las referencias RV1/RV2 reservan supresión bidireccional para 24 VCA. Elegí el componente con la ficha del solenoide y confirmá su huella antes de poblarlo.
 

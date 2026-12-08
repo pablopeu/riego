@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1050" viewBox="0 0 1220 1050" role="img" aria-labelledby="title desc">
-  <title id="title">Riego R03 · Alimentación y control</title>
-  <desc id="desc">Desde el secundario aislado de 24 VCA, la rama de válvulas pasa por F2 y los contactos normalmente abiertos de los relés. La rama electrónica pasa por F2, el puente BR1 y el capacitor C1. El módulo XL4015 U2 baja la continua filtrada a 3,3 V para el ESP32, el RTC y los relés. Se indican señales, conectores y retornos.</desc>
+  <title id="title">Riego R03.1 · Alimentación y control</title>
+  <desc id="desc">Desde el secundario aislado de 24 VCA, la rama de válvulas pasa por F2 y los contactos normalmente abiertos de los relés. La rama electrónica pasa por F1, el puente BR1 y el capacitor C1. El módulo XL4015 U2 baja la continua filtrada a 3,3 V para el ESP32, el RTC y los relés. Se indican señales, conectores y retornos.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
     .title { font-size: 32px; font-weight: 700; }
@@ -22,7 +22,7 @@
     .ground-dot { fill: #475e6b; }
   </style>
   <rect width="1220" height="1050" rx="18" fill="#edf3f4"/>
-  <text class="title" x="34" y="48">Riego R03 · Alimentación y control</text>
+  <text class="title" x="34" y="48">Riego R03.1 · Alimentación y control</text>
   <text class="small" x="34" y="76">ESP32 clásico de 38 pines · 24 VCA desde el secundario aislado · Referencias para el PCB</text>
 
   <rect class="panel" x="30" y="100" width="1160" height="225" rx="12"/>
@@ -137,9 +137,9 @@
   <text class="small" x="403" y="957">SW1 · Recuperación → GND</text>
 
   <rect class="part" x="757" y="713" width="409" height="82" rx="8"/>
-  <text class="label" x="776" y="741">U3 · RTC DS3231</text>
-  <text class="small" x="776" y="765">SDA → GPIO 21 · SCL → GPIO 22</text>
-  <text class="small" x="776" y="785">VCC → 3V3 · GND → GND</text>
+  <text class="label" x="776" y="741">U3 · DS3231 por la hilera de 4 pines</text>
+  <text class="small" x="776" y="765">1 SCL → GPIO 22 · 2 SDA → GPIO 21</text>
+  <text class="small" x="776" y="785">3 VCC → 3V3 · 4 GND → GND</text>
 
   <rect class="part optional" x="757" y="805" width="409" height="77" rx="8"/>
   <text class="label" x="776" y="832">JLCD1 · Display I²C opcional</text>
