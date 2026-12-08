@@ -71,7 +71,18 @@ El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos CO
 - [Plano general de alimentación y control](docs/img/circuito-general.svg)
 - [Cableado, conexiones de campo y pruebas de banco](docs/cableado.md)
 
-Verificá las medidas de los módulos y el margen de entrada del XL4015 antes de fabricar. Un gabinete metálico puede reducir el alcance Wi-Fi. Probá la conexión con la tapa cerrada.
+### Armado del PCB
+
+1. **Presentá los componentes.** Imprimí el plano de montaje a escala 1:1 y comprobá las huellas con las piezas reales. Marcá los agujeros del XL4015 sobre el módulo. Sus posiciones se definen al presentarlo en la placa. Confirmá también el margen de tensión del convertidor con el secundario aislado que vas a usar. [Plano de montaje](docs/img/PCB_R03.1_montaje.svg) · [Alimentación](docs/cableado.md#alimentación)
+2. **Prepará el cobre y los agujeros.** Importá los dos SVG al 100 %, con el mismo origen y con el espejo que ya traen. Corré el quemado como relleno y los círculos como contornos en una pasada aparte. Verificá que la zona de la antena quede libre de cobre. [Preparación para el láser](docs/cableado.md#pcb-y-láser)
+3. **Soldá y montá.** Instalá los tres puentes aislados del plano, dejando W1 elevado unos 4,7 mm sobre la placa para pasar sobre R1. Alineá la banda de cada diodo con el pad 1 y los positivos de los electrolíticos con su marca. Montá el DS3231 con la pila hacia arriba y usá la hilera de cuatro pines en orden SCL, SDA, VCC y GND. Instalá el XL4015 sobre separadores aislantes y dejá el ESP32 fuera del zócalo hasta ajustar la fuente. La lista de materiales y las coordenadas de los puentes están en el ZIP. [Proyecto KiCad y lista de materiales](docs/Riego_KiCad_R03.1_XL4015.zip)
+
+### Pruebas del PCB antes de conectar las válvulas
+
+1. **Sin alimentación.** Revisá las soldaduras con lupa. Con el multímetro, comprobá continuidad en las pistas y puentes y buscá continuidad indebida entre redes vecinas. Usá el plano para identificar los puntos que deben estar unidos.
+2. **Ajustá la fuente.** Abrí JUSB1 y dejá desconectados el ESP32, el RTC y el módulo de relés. Alimentá el PCB desde el secundario aislado. Medí VRECT entre TP1 y el negativo de C1 y comprobá el margen de entrada del XL4015. Ajustá la salida a **3,3 V** entre TP3 y TP2 y comprobá que se mantenga con una carga de prueba. [Puntos de medición y margen de tensión](docs/cableado.md#alimentación)
+3. **Probá las salidas con una carga de 24 VCA.** Cortá la alimentación antes de montar el ESP32 y el RTC, conectar el módulo de relés y cerrar JUSB1. Seleccioná disparo **HIGH** en ambos canales. Comprobá que los contactos COM–NO queden abiertos en reposo, durante el arranque y al reiniciar. Desde el celular, probá cada zona por separado y verificá que ambas se apaguen al pulsar **Detener riego**.
+4. **Probá el sistema completo.** Sincronizá la hora y verificá un turno automático con la carga de prueba. Confirmá la pausa de un segundo entre zonas, el funcionamiento sin router y la recuperación de acceso con el pulsador. Cuando pasen esas pruebas, conectá las válvulas y verificá el alcance Wi-Fi con el gabinete cerrado. [Pruebas de banco detalladas](docs/cableado.md#pruebas-de-banco)
 
 ### Compilación y carga inicial
 
