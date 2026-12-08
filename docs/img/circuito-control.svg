@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="698" viewBox="0 0 1080 698" role="img" aria-labelledby="title desc">
   <title id="title">Alimentación y señales del ESP32</title>
-  <desc id="desc">La fuente regulada alimenta el ESP32 a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan directamente los dos SSR a 3,3 V, cada uno con un pull-down a GND. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para abrir el portal.</desc>
+  <desc id="desc">La fuente regulada alimenta el ESP32 a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan directamente los dos SSR a 3,3 V, cada uno con un pull-down a GND. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
     .title { font-size: 30px; font-weight: 700; }

@@ -139,18 +139,40 @@ h3 { font-size: 1rem; }
 .section h2, .section h3 { margin-bottom: .65rem; }
 form > label, legend { display: block; font-size: .91rem; font-weight: 640; padding: 0; margin-bottom: .38rem; }
 form > input, form > .wide { width: 100%; }
-.schedule input[type=time] {
-  display: block;
-  width: 100%;
-  min-width: 0;
+.time-field {
   margin-bottom: .85rem;
+  padding-inline: .7rem;
+  border: 1px solid var(--control-line);
+  border-radius: 11px;
+  overflow: hidden;
+}
+.time-field:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.time-field input[type=time] {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
   color: var(--ink);
   font-size: 1.22rem;
   font-weight: 650;
+  line-height: 44px;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
-input[type=time]::-webkit-date-and-time-value { text-align: center; }
+.time-field input::-webkit-date-and-time-value {
+  margin: 0;
+  line-height: 44px;
+  text-align: center;
+}
 fieldset { border: 0; padding: 0; margin: 0 0 .6rem; min-width: 0; }
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: clamp(.16rem, 1vw, .4rem); }
 .week button { padding-inline: 0; font-size: .91rem; }

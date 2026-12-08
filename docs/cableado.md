@@ -49,7 +49,7 @@ Con los SSR activos en alto compatibles con 3,3 V, la señal de cada GPIO va dir
 
 Colocá un pull-down externo de **10 kΩ provisional** entre cada señal y GND lógico para mantener la entrada baja cuando el GPIO esté en alta impedancia. Verificá que los dos SSR permanezcan inactivos durante arranque, reset y caída de alimentación. Si la placa no garantiza esa condición, agregá una habilitación de 3,3 V supervisada por EN y por las fuentes que utilice el módulo antes de conectar las válvulas. [Guía de hardware ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html) · [Hoja de datos DS3231](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf)
 
-El pulsador usa el pull-up interno de GPIO 4. Ubicalo en un lugar accesible del gabinete y conectalo al GND lógico. Mantenelo pulsado cinco segundos para restaurar el acceso de fábrica y olvidar el router. La programación y el ciclo en curso se conservan.
+El firmware habilita el pull-up interno de GPIO 4. Conectá un pulsador normalmente abierto entre GPIO 4 y GND lógico. En reposo la entrada queda en alto y al pulsar pasa a bajo. Para ese pulsador alcanza con la resistencia interna. Mantenelo pulsado cinco segundos para restaurar el acceso de fábrica y olvidar el router. La programación y el ciclo en curso se conservan.
 
 ## Fuente y componentes
 
