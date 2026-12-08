@@ -1,121 +1,119 @@
-# Riego ESP32
+# Riego
 
-Controlador de dos zonas para reemplazar un Rain Bird E-Class. Arranca con el automático pausado en una instalación nueva. El horario es de Buenos Aires (UTC−3). Con un DS3231 válido, el automático funciona aunque se caigan el Wi-Fi o Telegram.
+Riego controla dos zonas desde el navegador de tu celular. Elegís a qué hora y qué días regar, y cuánto tiempo necesita cada zona. El equipo guarda tus cambios y se encarga del riego aunque cierres la página, te vayas de casa o se corte Internet. Es un proyecto personal, gratuito y de código abierto.
 
-## Circuito de baja tensión
+## Primera conexión
 
-![Circuito de 24 VCA con el fusible, los dos SSR de salida CA y el común de las dos válvulas](docs/img/circuito-valvulas.svg)
+1. Acercate al equipo y abrí **Wi-Fi** en los ajustes del celular.
+2. Elegí la red **Riego** e ingresá la contraseña de fábrica **`riego123`**.
+3. Si aparece una ventana para iniciar sesión en la red, abrila. Si no aparece, abrí Safari o Chrome y escribí **`http://192.168.4.1`** en la barra de direcciones. Si el celular avisa que la red no tiene Internet, elegí mantener la conexión.
+4. En **Elegí tu contraseña**, ingresá una clave personal de 8 a 63 caracteres. Podés usar letras sin tildes, números, espacios y símbolos. Tocá **Guardar contraseña**.
+5. Volvé a los ajustes de Wi-Fi y conectate a **Riego** con tu nueva contraseña. Si el celular sigue usando la anterior, elegí **Olvidar esta red** en iPhone u **Olvidar** en Android y conectate de nuevo. Volvé a abrir **`http://192.168.4.1`**.
 
-![Alimentación de 5 V, conexiones del DS3231, entradas SSR a 3,3 V, LED Wi-Fi y pulsador de recuperación](docs/img/circuito-control.svg)
+![Primera conexión. Pantalla «Elegí tu contraseña» con el campo de contraseña personal y el botón Guardar contraseña.](docs/img/alta-local.png)
 
-Los diagramas muestran las conexiones desde el secundario aislado. Antes de conectar las válvulas, verificá la fuente, la compatibilidad de las salidas SSR con 24 VCA y que las zonas queden apagadas durante el arranque. [Mapa de borneras y pruebas de banco](docs/cableado.md)
+La clave de fábrica solo sirve para preparar el acceso. La pantalla de control se habilita después de elegir tu clave personal. En las siguientes conexiones, el celular puede recordar la nueva clave y la pantalla se abre directamente.
 
-## Compilar y cargar
+## Programá el riego
 
-Instalá [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html). Desde la raíz del repositorio:
+Si arriba dice **Reloj sin configurar**, tocá el engranaje, entrá a **Fecha y hora** y elegí **Sincronizar con este dispositivo**. Riego toma la hora de tu celular cuando tocás ese botón. La hora local viene ajustada a Buenos Aires. Si vivís en otro huso horario, podés cambiarlo en esa misma sección.
+
+1. En **Programación**, tocá **Hora de inicio** y elegí a qué hora empieza el riego.
+2. Tocá los **días de riego** que quieras. Los días seleccionados quedan resaltados. La primera **M** es martes y la segunda, miércoles. Si dejás todos los días desmarcados, el equipo queda sin turnos.
+3. Usá **−** y **+** para elegir cuántos minutos regará cada zona, entre 1 y 60.
+4. Tocá **Guardar programación**. Esperá el mensaje **Programación guardada**.
+5. Activá **Riego automático** con el interruptor de arriba. Debajo de **Estado del sistema** vas a ver el próximo turno.
+
+![Pantalla principal de Riego en la demostración. Muestra el interruptor automático, el próximo turno, el horario, los días elegidos, las dos duraciones y los botones de riego manual y detención.](docs/img/control-local.png)
+
+En cada turno, Riego hace primero la **Zona 1**, espera un segundo con las dos válvulas cerradas y sigue con la **Zona 2**. Si ya pasó la hora de hoy cuando activás el automático, el equipo espera el siguiente turno futuro.
+
+## Regá ahora, detené o suspendé
+
+| Cuando quieras… | Tocá… |
+| --- | --- |
+| Regar una zona ahora | **Zona 1** o **Zona 2** en **Riego manual**. Al lado de cada botón figura la duración guardada. |
+| Cortar el riego en curso | **Detener riego**. El próximo turno y la programación quedan guardados. |
+| Suspender los próximos turnos, por ejemplo si está lloviendo | Apagá el interruptor de **Riego automático**. También se corta cualquier riego que esté en curso. Volvé a activarlo cuando quieras retomar. |
+
+Mientras riega una zona, **Estado del sistema** muestra cuál está activa y cuánto tiempo le queda. Podés regar manualmente aunque el automático esté suspendido o la hora del equipo esté sin configurar. Si la pantalla dice **Sin conexión**, volvé a conectarte a la red de Riego y revisá el estado del equipo antes de enviar otra orden.
+
+## Entrá desde el Wi-Fi de tu casa
+
+Si preferís entrar sin cambiar de red, conectate a **Riego** y abrí el engranaje. En **Wi-Fi doméstico**, marcá **Conectar al router**, escribí o buscá tu red de 2,4 GHz, ingresá su contraseña y tocá **Guardar conexión**. Cuando diga **Conectado**, cambiá el celular al Wi-Fi de tu casa y abrí **`http://riego.local`**. Si ese nombre no abre, usá la dirección numérica que aparece en **Wi-Fi doméstico**.
+
+Para ingresar desde tu casa, usá la **contraseña personal de Riego**, la misma que elegiste en la primera conexión. El navegador recuerda la sesión mediante una cookie durante 30 días. **Olvidar red** borra la conexión guardada al router. La red propia de Riego sigue disponible si el router se apaga o si cambiás de proveedor.
+
+## Cambiá o recuperá tu contraseña
+
+- **Si todavía podés entrar**, abrí el engranaje, entrá en **Red Wi-Fi propia**, escribí la nueva contraseña personal y tocá **Guardar red propia**. Si estabas conectado directamente a Riego, volvé a conectarte con la nueva clave.
+- **Si olvidaste la clave**, mantené presionado cinco segundos el pulsador de recuperación del gabinete. El equipo vuelve a llamarse **Riego**, recupera la clave **`riego123`** y olvida la red doméstica. Repetí los pasos de **Primera conexión** para elegir otra clave. Se conservan los horarios, los días, las duraciones y el estado del automático. Si el equipo estaba regando, sigue hasta completar el ciclo.
+
+## Si se corta la luz
+
+Tu programación queda guardada. La pila del reloj mantiene la hora mientras el equipo está apagado. Si vuelve la luz poco después de un corte durante un turno automático, Riego puede retomar la parte que faltaba. Si el corte dura más, el equipo espera al próximo turno. Un riego manual interrumpido por un corte se inicia de nuevo solo si lo pedís.
+
+---
+
+## Construcción, firmware y pruebas
+
+### Componentes y circuito
+
+ESP32 clásico de 38 pines, RTC DS3231 con pila, dos SSR de salida CA para válvulas de 24 VCA con entradas compatibles con 3,3 V, LED, pulsador de recuperación y alimentación regulada de 5 V. El LED de GPIO 18 queda encendido cuando está activa la red propia.
+
+![Circuito de 24 VCA con fusible, dos SSR y el común de las válvulas.](docs/img/circuito-valvulas.svg)
+
+![Alimentación de 5 V, DS3231, entradas SSR, LED y pulsador.](docs/img/circuito-control.svg)
+
+Los esquemas parten del secundario aislado de 24 VCA. Consultá el [mapa de borneras, GPIO y pruebas de banco](docs/cableado.md). Un gabinete metálico puede reducir mucho el alcance de Wi-Fi. Probá la conexión con la tapa cerrada y acercate al equipo si la señal es débil.
+
+### Compilación y carga inicial
+
+Necesitás Python 3, [PlatformIO Core](https://docs.platformio.org/en/latest/core/installation/index.html), un compilador C++ de C++17 para las pruebas nativas y, para la carga, un ESP32 clásico conectado por USB. Desde la raíz del repositorio:
 
 ```sh
 pio run -e esp32dev
-pio test -e native
 pio device list
 pio run -e esp32dev -t upload --upload-port /dev/ttyUSB0
-pio device monitor --port /dev/ttyUSB0 --baud 115200
 ```
 
-Usá el puerto de tu ESP32 o su ruta en `/dev/serial/by-id/`. En Linux el dispositivo normalmente pertenece a `dialout`. Si tu usuario ya está en ese grupo pero la terminal todavía no lo tomó, ejecutá `sg dialout` para abrir una shell con ese grupo. Cerrá el monitor antes de grabar. Si se queda en «Connecting», mantené BOOT presionado, pulsá y soltá EN y soltá BOOT al empezar la escritura.
+Reemplazá `/dev/ttyUSB0` por el puerto que muestra `pio device list`. En Linux puede ser necesario que tu usuario pertenezca a `dialout`. La carga incluye la interfaz web en la misma imagen. Después de grabar, completá **Primera conexión** desde el celular. En una instalación nueva, el automático arranca suspendido y las dos salidas apagadas.
 
-## Portal de configuración
+La primera carga sobre Riego v1 migra la hora de inicio, las duraciones, el modo automático y el último día ejecutado, si encuentra una programación válida. Los siete días quedan seleccionados. Los accesos se configuran desde cero y se descartan los checkpoints de la versión anterior. Si la programación no se puede migrar con seguridad, el automático queda suspendido.
 
-1. Conectá la placa por USB y reiniciala con EN. Si todavía no tiene Wi-Fi ni token del bot configurados, el ESP32 abre la red **Riego Allende** sin contraseña.
-2. Desde el celular, conectate a **Riego Allende** y tocá la notificación para iniciar sesión en la red. Si no aparece, mantené la conexión aunque el teléfono avise que no hay internet y escribí [http://192.168.4.1/](http://192.168.4.1/) en el navegador.
-3. Ingresá el nombre y la clave de tu red de 2,4 GHz. Pegá el token de BotFather y completá hasta cinco IDs numéricos. El primer ID que cargues en el orden del formulario será el administrador. Enviá el formulario. Un ID vacío queda sin acceso. Con la lista vacía o sin token, el equipo no consulta Telegram.
-4. El LED parpadea mientras el portal está abierto. Queda fijo al conectar al Wi-Fi y apagado si se desconecta, independientemente de Telegram.
-5. Comprobá la fecha y hora con `/estado`, configurá el horario y, después de verificar los SSR en banco, enviá `/activar`.
+### Demostración sin ESP32
 
-El portal cierra al guardar la configuración o después de diez minutos. Una pérdida de conexión no lo abre por sí sola si ya hay un nombre de red o un token guardado. El token y la lista se guardan en la NVS del ESP32. El token no se devuelve al navegador ni se escribe en el monitor serie.
-
-### Recuperar el acceso sin USB
-
-1. Conectá un pulsador normalmente abierto entre **GPIO 4** y **GND**. Mantenelo apretado **5 segundos** hasta que parpadee el LED.
-2. Conectate a **Riego Allende** y abrí [http://192.168.4.1/](http://192.168.4.1/). Para cambiar solo el Wi-Fi, completá sus campos y dejá Telegram vacío. Para conservar una configuración existente, dejá vacíos sus campos. Si ingresás IDs nuevos, cargá la lista completa y poné primero al administrador.
-3. Guardá. Si dejás vencer la ventana de diez minutos, el equipo vuelve a intentar la configuración anterior. El horario de riego se conserva y el DS3231 sigue gobernando el automático durante la ventana.
-
-Por USB, `config` vuelve a abrir una ventana de alta si todavía faltan Wi-Fi y token. `borrar-config` borra el Wi-Fi, el token y los IDs y abre un alta nueva. Ambos comandos usan el monitor serie a 115200 baudios.
-
-### Obtener los IDs de Telegram
-
-Hacé este paso con el ESP32 apagado o con el bot sin configurar. Cada persona abre el chat privado del bot y envía `/start`. Corré esto en tu computadora y pegá el token cuando se lo pida. La entrada queda oculta y el token no forma parte del comando ni de su historial.
+Desde la raíz del repositorio, con Python 3:
 
 ```sh
-python3 - <<'PY'
-import getpass
-import json
-import urllib.error
-import urllib.request
-
-token = getpass.getpass("Token de BotFather: ").strip()
-if not token:
-    raise SystemExit("Falta el token.")
-try:
-    with urllib.request.urlopen(
-        "https://api.telegram.org/bot" + token + "/getUpdates", timeout=10
-    ) as reply:
-        updates = json.load(reply)["result"]
-except urllib.error.HTTPError as exc:
-    raise SystemExit(f"Telegram respondió con HTTP {exc.code}. Revisá el token o si el bot usa webhook.") from None
-except (urllib.error.URLError, TimeoutError):
-    raise SystemExit("No se pudo conectar con Telegram.") from None
-for item in updates:
-    message = item.get("message", {})
-    sender = message.get("from", {})
-    if message.get("chat", {}).get("type") == "private" and message.get("text") == "/start":
-        print(sender.get("first_name", ""), sender["id"])
-PY
+python3 scripts/demo.py
 ```
 
-El valor que se carga es el ID de `message.from.id`. Antes de aceptar cualquier comando, el ESP32 comprueba que provenga de un chat privado y que ese remitente esté autorizado. El bot usa HTTPS con validación del certificado. Descarta la cola de Telegram al arrancar o reconectar y acepta mensajes de hasta 30 segundos. Usa un bot dedicado a este controlador. Un webhook u otro proceso que consulte el mismo bot interfiere con la recepción. [Telegram Bot API](https://core.telegram.org/bots/api#getupdates)
+Abrí [http://127.0.0.1:8080/](http://127.0.0.1:8080/). La demostración usa el HTML, CSS y JavaScript del firmware, con una API simulada. Podés cambiar días y horarios, activar o suspender el automático, regar una zona con cuenta regresiva, detenerla y recorrer la configuración. Los cambios duran hasta que cierres el servidor con **Ctrl+C**.
 
-### Valores iniciales opcionales por USB
+Para probar la primera conexión, ejecutá `python3 scripts/demo.py --access setup`. Para probar el ingreso desde el router, usá `python3 scripts/demo.py --access home` y la contraseña de demostración `demo1234`. Se puede usar `--port` para elegir otro puerto.
 
-Copiá `include/secrets.example.h` a `include/secrets.h` para definir valores iniciales de fábrica antes de compilar. Con dos usuarios ficticios se vería así:
+### Organización del código
 
-```cpp
-#define TELEGRAM_BOT_TOKEN "123456789:REEMPLAZAR_POR_TOKEN_REAL"
-#define TELEGRAM_ALLOWED_USER_IDS {123456789012LL, 987654321123LL}
-```
-
-Usá la plantilla vacía si vas a hacer el alta automática desde el celular. Un token preconfigurado ya cuenta como configuración del bot. Los valores guardados en NVS tienen prioridad sobre la plantilla. El pulsador permite cargar las credenciales del router desde el celular aunque el token ya esté configurado.
-
-## Comandos
-
-Mandá `/menu` en el chat privado del bot para mostrar el teclado persistente. La primera fila muestra **Activar automático** o **Desactivar automático** a la izquierda y **Riego manual** o **Detener riego** a la derecha, según el estado. El botón vuelve a **Riego manual** cuando el ciclo termina.
-
-En la segunda fila están **Programar horario** y **Estado**. Tocá **Programar horario** y escribí `06:30 12 8` en el chat para guardar las 06:30 con 12 minutos en la zona 1 y 8 en la zona 2. Para **Riego manual**, escribí `1 5` si querés regar la zona 1 durante cinco minutos. El teclado sigue visible mientras escribís. Tenés tres minutos para enviar los datos o podés mandar `/cancelar`.
-
-La última fila muestra **Ayuda** y, solo para el administrador, **Agregar usuario**. El selector de Telegram permite elegir a una persona para autorizarla. Esa persona puede abrir el bot y enviar `/menu`. Si preferís usar el ID, sigue disponible `/agregar_usuario`. [Teclados de Telegram](https://core.telegram.org/bots/api#replykeyboardmarkup)
-
-| Comando | Acción |
+| Ruta | Contenido |
 | --- | --- |
-| `/estado` | Muestra modo automático, reloj, horario, minutos, próximo turno y riego en curso. |
-| `/programar 06:30 12 8` | Guarda 06:30 y las duraciones de las zonas 1 y 2, de 1 a 60 minutos. Conserva el modo actual. |
-| `/activar` | Habilita el próximo turno futuro. |
-| `/apagar` | Corta el ciclo y guarda la pausa en NVS. |
-| `/manual 1 5` | Arranca la zona 1 durante cinco minutos si no hay un ciclo en curso. |
-| `/detener` | Corta el ciclo y conserva el modo automático o pausado. |
-| `/agregar_usuario 123456789` | Agrega y guarda un ID autorizado, hasta un máximo de cinco usuarios en total. Solo el administrador puede usarlo. |
-| `/menu` | Muestra el teclado de botones y la ayuda. |
-| `/ayuda` | Muestra comandos y ejemplos. |
+| `src/main.cpp`, `src/controller.cpp` | Entrada del firmware, temporización monotónica, control exclusivo de salidas y programación semanal. |
+| `src/rtc.cpp`, `src/program_store.cpp` | Validación del DS3231, almacenamiento en UTC, esquema y migración. El firmware admite fechas de 2024 a 2037 inclusive. El huso es un desplazamiento fijo. |
+| `src/connectivity.cpp`, `src/web_server.cpp`, `src/access.cpp` | Red propia WPA2, portal cautivo, conexión opcional de 2,4 GHz, mDNS y API HTTP. Las órdenes de riego pasan a la tarea de control mediante una cola. |
+| `web/`, `scripts/embed_web.py` | Interfaz editable y empaquetado de recursos comprimidos dentro de la imagen. |
+| `test/test_controller/`, `docs/cableado.md` | Pruebas nativas y procedimiento físico de banco. |
 
-El administrador es el primer ID de la lista, haya salido del portal o de la plantilla de fábrica. Los IDs agregados por Telegram quedan al final y mantienen sus permisos tras reiniciar. Los demás usuarios autorizados pueden seguir usando los comandos de riego.
+La interfaz HTTP está destinada a conexiones directas por la red propia o a redes domésticas de confianza. Usá DHCP para el acceso directo. Mantené el equipo dentro de tu red local, sin redirigir puertos hacia Internet. En modo AP+STA las dos redes comparten la radio. Las búsquedas de redes y las reconexiones pueden afectar temporalmente la comunicación con el navegador, mientras la tarea de riego sigue funcionando.
 
-El automático ejecuta zona 1, un segundo con las dos salidas apagadas y zona 2. Guarda la fecha local antes de abrir la primera válvula y omite el turno si coincide con un ciclo manual. Un reloj inválido bloquea el automático. Cuando hay internet, el ESP32 corrige la hora del DS3231 por NTP. El RTC guarda UTC y admite fechas desde 2024 hasta el final de 2037 con este núcleo de Arduino-ESP32.
+El equipo registra el día antes de energizar la primera válvula. Guarda checkpoints de ciclos automáticos al cambiar de zona y cada diez segundos. Un corte de alimentación puede reanudarse si el RTC avanza correctamente y el último checkpoint tiene menos de 60 segundos. La política reserva hasta once segundos para evitar repetir el tramo que pudo haber regado antes del corte. Los turnos vencidos, ciclos manuales y checkpoints de otra compilación se descartan. Si falla un guardado necesario durante un ciclo automático, el equipo corta las salidas y muestra el error. Una falla al guardar **Detener** o **Suspender** puede dejar el valor anterior en memoria persistente aunque el riego se haya cortado en el momento.
 
-Durante el riego automático, el ESP32 guarda en NVS la etapa y el tiempo pendiente al cambiar de zona y cada diez segundos. Si vuelve la alimentación con el RTC válido y la última marca tiene menos de 60 segundos, retoma la etapa pendiente. La diferencia incluye el tiempo entre el último guardado y el corte, por lo que un corte cerca del minuto puede quedar fuera. El guardado reserva hasta once segundos de riego para evitar repetir ese tramo. Después de un corte puede quedar sin regar parte de esa reserva.
+### Verificación
 
-Los cortes largos, los reinicios por software o watchdog, un cambio de firmware, `/detener` y `/apagar` descartan la reanudación. Los ciclos manuales tampoco se retoman. El botón EN puede registrarse como un encendido en esta placa. Antes de usarlo durante una prueba de riego, detené el ciclo con `/detener`.
+Desde la raíz del repositorio:
 
-Al terminar las dos zonas de un ciclo automático, el bot envía un aviso a los usuarios autorizados que ya usaron su chat privado. Si termina un riego manual, solo avisa a quien lo inició y vuelve a mostrar el botón **Riego manual**. El bot no envía resúmenes periódicos ni avisos de finalización para ciclos interrumpidos.
+```sh
+pio test -e native
+pio test -e native --filter test_controller
+```
 
-## Pruebas
-
-`pio test -e native` ejercita el controlador con reloj y NVS simulados, incluyendo secuencia, intervalo de un segundo, apagado offline, reinicios, pausas, falla al guardar, cambios de hora, autorización y vencimiento. Para validar los contactos, el RTC, la red y Telegram en la instalación, seguí las [pruebas de banco](docs/cableado.md#pruebas-de-banco).
+La suite nativa cubre la secuencia, el intervalo entre zonas, el calendario semanal, el próximo turno, los cambios de hora, la pérdida de reloj, los reinicios, la recuperación breve y larga, la persistencia simulada, la migración y las reglas de acceso de la API. Las capturas se toman de la interfaz del equipo servida por la demostración. La radio, el portal cautivo en teléfonos reales, la pila del RTC, la conmutación de los SSR y la recuperación con el pulsador requieren [pruebas de banco](docs/cableado.md#pruebas-de-banco).

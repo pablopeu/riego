@@ -1,0 +1,320 @@
+# Riego v2 — Controlador de riego autónomo con interfaz web local
+
+## 1. Instrucciones para Codex
+
+Trabajá sobre el repositorio existente:
+
+https://github.com/pablopeu/riego
+
+Antes de implementar, leé `AGENTS.md`, el README, la documentación del hardware, el firmware, las pruebas existentes y el prompt original.
+
+Si ya existe una implementación parcial de Riego v2, revisala y adaptala a esta especificación. No descartes trabajo válido que ya haya sido realizado.
+
+Este documento reemplaza las especificaciones anteriores en todo lo relativo a conectividad, configuración e interacción con el usuario.
+
+Tenés libertad para refactorizar, simplificar o reescribir el firmware cuando resulte conveniente. No es obligatorio conservar la arquitectura de software existente, pero sí las funcionalidades de seguridad, confiabilidad y control de hardware que ya fueron implementadas correctamente.
+
+No cambies el hardware ni la asignación de GPIO sin una razón técnica fundamentada.
+
+El objetivo no es agregar una interfaz web al sistema de Telegram existente, sino reemplazar ese sistema por una solución considerablemente más simple y autónoma.
+
+## 2. Filosofía del proyecto
+
+Riego es un proyecto personal, gratuito y de código abierto, destinado a reemplazar controladores de riego comerciales innecesariamente complejos, como el Rain Bird E-Class.
+
+No existe un objetivo comercial.
+
+Las prioridades, en orden, son:
+
+1. Confiabilidad del riego.
+2. Simplicidad de uso.
+3. Autonomía.
+4. Baja complejidad de instalación.
+5. Bajo costo.
+6. Facilidad de mantenimiento.
+
+El usuario debe poder utilizar el controlador sin conocimientos técnicos y sin necesidad de leer un manual extenso.
+
+Debe comportarse como un electrodoméstico autónomo configurable desde un navegador, no como una plataforma de domótica.
+
+Cada funcionalidad nueva debe justificar su existencia. No agregar funcionalidades simplemente porque sean técnicamente posibles.
+
+El principio rector del proyecto es:
+
+**Todo lo que hace falta y nada de lo que no hace falta.**
+
+## 3. Dependencias que deben eliminarse
+
+Eliminar completamente:
+
+- Telegram y su API.
+- BotFather.
+- Tokens de Telegram.
+- Whitelist de usuarios de Telegram.
+- Certificados y conexiones HTTPS utilizados exclusivamente por Telegram.
+- Dependencia de una conexión a Internet.
+- Dependencia de servidores NTP.
+- Archivos de secretos que deban editarse antes de compilar.
+- Código, archivos, librerías y documentación que queden obsoletos como consecuencia de estos cambios.
+
+No implementar:
+
+- Bluetooth.
+- Aplicaciones para celulares.
+- Servicios en la nube.
+- MQTT.
+- Integraciones con Home Assistant.
+- Cuentas de usuario externas.
+- Suscripciones.
+- Bases de datos externas.
+- Telemetría.
+- Frameworks frontend innecesarios.
+
+El funcionamiento normal del controlador debe ser completamente independiente de cualquier infraestructura externa.
+
+## 4. Hardware
+
+Mantener el hardware actualmente documentado en el repositorio:
+
+- ESP32.
+- RTC DS3231.
+- Dos SSR para controlar dos zonas de riego.
+- Alimentación existente.
+- LED indicador.
+- Pulsador de recuperación existente.
+
+Mantener la compatibilidad con el circuito eléctrico actual.
+
+No agregar display, encoder, botones de operación ni otros componentes.
+
+El pulsador existente debe utilizarse exclusivamente para recuperación de acceso, nunca como requisito de operación cotidiana.
+
+## 5. Conectividad e instalación inicial
+
+### 5.1. Modo principal: punto de acceso Wi-Fi
+
+El ESP32 debe generar permanentemente su propia red Wi-Fi.
+
+Credenciales de fábrica:
+
+- SSID: `Riego`
+- Contraseña: `riego123`
+- Dirección IP: `192.168.4.1`
+
+Utilizar WPA2.
+
+Estas credenciales deben estar documentadas públicamente en el README.
+
+No generar contraseñas aleatorias.
+
+No requerir el monitor serie para obtener credenciales.
+
+No requerir archivos de secretos ni modificaciones del código antes de compilar.
+
+El firmware distribuido debe ser idéntico para todos los usuarios.
+
+El punto de acceso debe estar disponible desde el arranque, sin necesidad de presionar botones, incluso cuando no exista ninguna red Wi-Fi doméstica.
+
+### 5.2. Primera instalación
+
+La instalación inicial debe poder realizarse íntegramente desde un celular.
+
+Procedimiento:
+
+1. Encender el controlador.
+2. Conectarse a la red Wi-Fi `Riego`.
+3. Introducir la contraseña `riego123`.
+4. Abrir el portal cautivo o ingresar a `http://192.168.4.1`.
+5. Establecer una contraseña personal.
+6. Reconectarse utilizando la nueva contraseña.
+7. Acceder a la interfaz principal.
+
+La pantalla inicial debe ser extremadamente sencilla.
+
+Mostrar:
+
+- Título Riego.
+- Mensaje de bienvenida.
+- Breve explicación de que es necesario establecer una contraseña personal.
+- Campo para la nueva contraseña.
+- Campo de confirmación.
+- Opción para mostrar u ocultar la contraseña.
+- Botón Guardar y continuar.
+
+La contraseña debe tener entre 8 y 63 caracteres válidos para WPA2.
+
+No imponer requisitos artificiales de mayúsculas, números o caracteres especiales.
+
+No permitir reutilizar la contraseña pública `riego123` como contraseña personal.
+
+Antes de habilitar el controlador para uso normal, guardar correctamente la contraseña personal en NVS.
+
+Después de guardar:
+
+- Informar que la red Wi-Fi cambiará de contraseña.
+- Dar tiempo suficiente para que el navegador muestre la confirmación.
+- Reiniciar únicamente el punto de acceso, sin reiniciar innecesariamente todo el controlador.
+- Permitir que el usuario vuelva a conectarse.
+
+Mientras estén vigentes las credenciales de fábrica, no permitir operaciones de control de válvulas, modificación de horarios ni habilitación del automático mediante la interfaz web.
+
+En una instalación nueva, el automático debe comenzar suspendido.
+
+En una recuperación de acceso de un equipo previamente configurado, el riego automático existente debe continuar funcionando independientemente del estado de las credenciales.
+
+### 5.3. Uso cotidiano
+
+Después de la instalación inicial, el acceso directo debe realizarse de la siguiente manera:
+
+1. El usuario se acerca al controlador.
+2. Selecciona la red Wi-Fi Riego.
+3. Abre la interfaz web.
+4. Consulta o modifica la configuración.
+5. Regresa a su red Wi-Fi habitual.
+
+La contraseña queda almacenada en el celular después de la primera conexión.
+
+No solicitar nuevamente una contraseña administrativa cuando el usuario acceda directamente mediante el AP protegido con su contraseña personal.
+
+La interfaz debe estar disponible inmediatamente después de conectarse.
+
+### 5.4. Portal cautivo
+
+Implementar un portal cautivo utilizando, cuando sea conveniente, el código existente.
+
+Al conectarse a la red Riego, el celular debe intentar abrir automáticamente la interfaz de control.
+
+Debe funcionar con iPhone y Android en la medida en que sus sistemas operativos lo permitan.
+
+No depender exclusivamente de la apertura automática del portal.
+
+El acceso manual mediante `http://192.168.4.1` debe funcionar siempre que exista conexión con el ESP32.
+
+No simular fraudulentamente una conexión a Internet ni interceptar conexiones HTTPS.
+
+Limitar el comportamiento de portal cautivo a la interfaz AP del ESP32. No interferir con la resolución DNS de la red doméstica.
+
+### 5.5. Conexión opcional al Wi-Fi doméstico
+
+Permitir configurar opcionalmente una conexión a la red Wi-Fi de la vivienda.
+
+Utilizar el modo AP+STA del ESP32 cuando corresponda.
+
+Si existe conectividad con la red doméstica, el usuario podrá acceder a la misma interfaz desde cualquier dispositivo conectado a esa red.
+
+Implementar mDNS:
+
+`http://riego.local`
+
+Mostrar también la dirección IP asignada al ESP32 por el router dentro de la configuración.
+
+Requisitos:
+
+- El punto de acceso propio debe permanecer disponible.
+- La pérdida de conexión con el router no debe afectar el riego.
+- La pérdida de Internet no debe afectar ninguna funcionalidad.
+- Los intentos de reconexión no deben bloquear el controlador.
+- Las reconexiones y escaneos Wi-Fi no deben perjudicar innecesariamente el acceso local.
+- Considerar las limitaciones de canal de radio del modo AP+STA.
+- El usuario puede eliminar las credenciales de la red doméstica.
+- No realizar NAT ni funcionar como repetidor Wi-Fi.
+- No requerir redirección de puertos.
+
+La conexión doméstica es una comodidad adicional, nunca un requisito.
+
+### 5.6. Autenticación desde la red doméstica
+
+Utilizar la misma contraseña personal del punto de acceso como contraseña administrativa.
+
+No implementar nombres de usuario, roles ni cuentas múltiples.
+
+Cuando el usuario acceda desde la red doméstica por primera vez, solicitar únicamente la contraseña.
+
+Recordar la sesión mediante una cookie persistente con un identificador de sesión aleatorio, no mediante el almacenamiento de la contraseña en la cookie.
+
+Permitir cerrar la sesión.
+
+Invalidar las sesiones existentes cuando se cambia o recupera la contraseña.
+
+La detección del acceso mediante AP o STA debe realizarse del lado del firmware, verificando la interfaz real por la que llega la solicitud.
+
+No confiar en parámetros enviados por el navegador para determinar si una conexión está autorizada.
+
+### 5.7. Recuperación de contraseña
+
+Mantener presionado el pulsador de recuperación existente durante cinco segundos debe:
+
+- Restaurar el SSID de fábrica `Riego`.
+- Restaurar la contraseña de fábrica `riego123`.
+- Borrar las credenciales del router doméstico.
+- Invalidar las sesiones administrativas existentes.
+- Volver al procedimiento de establecimiento de contraseña personal.
+
+No debe:
+
+- Borrar la programación.
+- Modificar los días de riego.
+- Modificar las duraciones.
+- Cambiar el estado del automático.
+- Alterar la configuración del RTC.
+- Interrumpir un ciclo de riego en curso.
+- Reiniciar innecesariamente el controlador.
+
+Durante la recuperación, la interfaz debe impedir operaciones de control o configuración del riego hasta que se establezca nuevamente una contraseña personal.
+
+El LED existente debe proporcionar una indicación visual sencilla de que la recuperación fue ejecutada.
+
+No agregar hardware para esta función.
+
+## 6. Interfaz de usuario
+
+### 6.1. Principios de diseño obligatorios
+
+La interfaz debe ser una página web responsive, diseñada principalmente para celulares.
+
+Debe estar completamente alojada dentro del ESP32.
+
+Utilizar HTML, CSS y JavaScript vanilla.
+
+No utilizar React, Vue, Bootstrap, Tailwind, CDN, Google Fonts ni recursos externos en tiempo de ejecución.
+
+La página debe funcionar sin acceso a Internet.
+
+El diseño debe ser moderno, limpio, minimalista y similar al de una aplicación nativa de celular.
+
+Priorizar:
+
+- Tipografía del sistema.
+- Botones grandes y cómodos de tocar.
+- Espaciado generoso.
+- Bordes redondeados.
+- Iconografía sencilla.
+- Colores neutros.
+- Verde para estados activos.
+- Rojo para detener el riego.
+- Excelente legibilidad.
+- Compatibilidad con Safari de iPhone.
+- Adaptación automática al modo claro u oscuro del sistema operativo.
+
+No utilizar animaciones decorativas.
+
+No utilizar barras laterales, dashboards complejos ni múltiples páginas para operaciones habituales.
+
+La interfaz principal debe ser una única pantalla, permitiendo desplazamiento vertical natural cuando el tamaño del celular lo requiera.
+
+No reducir artificialmente la tipografía para evitar el desplazamiento.
+
+### 6.2. Diseño exacto de la pantalla principal
+
+Respetar la siguiente estructura visual:
+
+```text
+┌──────────────────────────────────┐
+│  🌱 Riego                     ⚙  │
+│     Controlador local · v2.0     │
+│                                  │
+│  Riego automático        [ ON ]  │
+│  Habilitado                      │
+│                                  │
+│  ┌────────────────────────────┐  │
+│  │ Estado del sistema        

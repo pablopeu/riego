@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f1f3ed" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#141a16" media="(prefers-color-scheme: dark)">
+  <title>Riego</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="masthead">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 21v-8m0 3C12 9 8 6 3 6c0 6 3 10 9 10Zm0-3c0-6 3-9 9-10 0 6-4 10-9 10ZM7 21h10"/></svg>
+      </div>
+      <div class="brand-copy">
+        <h1>Riego</h1>
+        <p>Controlador local<span id="version"></span><span id="demoLabel" hidden> · Demostración</span></p>
+      </div>
+      <button id="settingsOpen" class="icon-button" type="button" aria-label="Configuración" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3h4l.6 2.5 2 .9 2.2-1.4 2.2 2.2-1.4 2.2.9 2L23 12v2l-2.5.6-.9 2 1.4 2.2-2.2 2.2-2.2-1.4-2 .9L14 23h-4l-.6-2.5-2-.9L5.2 21 3 18.8l1.4-2.2-.9-2L1 14v-2l2.5-.6.9-2L3 7.2 5.2 5l2.2 1.4 2-.9L10 3Z" transform="translate(2 1) scale(.83)"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </header>
+
+    <section id="gate" class="sheet gate">
+      <h2 id="gateTitle">Conectando…</h2>
+      <p id="gateCopy" role="status">Consultando el controlador.</p>
+      <form id="gateForm" hidden>
+        <label for="gatePassword">Contraseña personal</label>
+        <input id="gatePassword" type="password" maxlength="63" required autocapitalize="none" spellcheck="false">
+        <button class="primary wide" id="gateSubmit">Continuar</button>
+      </form>
+      <button class="wide" id="retry" type="button" hidden>Volver a conectar</button>
+      <p id="gateNote" class="notice" role="status" hidden></p>
+    </section>
+
+    <div id="dashboard" class="sheet dashboard" hidden>
+      <section class="autorow">
+        <div>
+          <h2 id="autoTitle">Riego automático</h2>
+          <p id="autoText">—</p>
+        </div>
+        <button type="button" id="automatic" class="switch" role="switch" aria-checked="false" aria-labelledby="autoTitle"><span aria-hidden="true"></span></button>
+      </section>
+
+      <section class="status-card" aria-labelledby="statusTitle">
+        <div class="status-heading"><span class="dot" id="statusDot" aria-hidden="true"></span><h2 id="statusTitle">Estado del sistema</h2></div>
+        <p id="phase"><span id="phaseText" role="status">Consultando…</span><time id="remaining" hidden></time></p>
+        <p id="next"></p>
+        <p id="storage" class="error" role="status" hidden>Error al guardar configuración.</p>
+      </section>
+
+      <section class="section schedule" aria-labelledby="scheduleTitle">
+        <h2 id="scheduleTitle">Programación</h2>
+        <form id="scheduleForm">
+          <label for="start">Hora de inicio</label>
+          <input type="time" id="start" required>
+          <fieldset>
+            <legend>Días de riego</legend>
+            <div class="week" id="week">
+              <button type="button" aria-pressed="false" aria-label="Lunes">L</button>
+              <button type="button" aria-pressed="false" aria-label="Martes">M</button>
+              <button type="button" aria-pressed="false" aria-label="Miércoles">M</button>
+              <button type="button" aria-pressed="false" aria-label="Jueves">J</button>
+              <button type="button" aria-pressed="false" aria-label="Viernes">V</button>
+              <button type="button" aria-pressed="false" aria-label="Sábado">S</button>
+              <button type="button" aria-pressed="false" aria-label="Domingo">D</button>
+            </div>
+            <p class="notice" id="noDays" role="status" hidden>Sin días seleccionados. No se ejecutará ningún turno al guardar.</p>
+          </fieldset>
+          <div class="zone-row">
+            <div><h3>Zona 1</h3><p>Duración en minutos</p></div>
+            <div class="stepper">
+              <button type="button" data-zone="1" data-step="-1" aria-label="Reducir duración de zona 1">−</button>
+              <output id="minutes1" aria-label="Duración de zona 1"></output>
+              <button type="button" data-zone="1" data-step="1" aria-label="Aumentar duración de zona 1">+</button>
+            </div>
+          </div>
+          <div class="zone-row">
+            <div><h3>Zona 2</h3><p>Duración en minutos</p></div>
+            <div class="stepper">
+              <button type="button" data-zone="2" data-step="-1" aria-label="Reducir duración de zona 2">−</button>
+              <output id="minutes2" aria-label="Duración de zona 2"></output>
+              <button type="button" data-zone="2" data-step="1" aria-label="Aumentar duración de zona 2">+</button>
+            </div>
+          </div>
+          <button id="saveSchedule" class="primary wide" type="submit">Guardar programación</button>
+          <p class="notice" id="saveNote" role="status" hidden></p>
+        </form>
+      </section>
+
+      <section class="section manual" aria-labelledby="manualTitle">
+        <h2 id="manualTitle">Riego manual</h2>
+        <div class="manual-buttons">
+          <button type="button" id="manual1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 12 7-12 7Z"/></svg> Zona 1 <span id="saved1"></span></button>
+          <button type="button" id="manual2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 12 7-12 7Z"/></svg> Zona 2 <span id="saved2"></span></button>
+        </div>
+      </section>
+      <div class="stop-row">
+        <button type="button" class="wide" id="stop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg> Detener riego</button>
+      </div>
+      <p class="notice" id="controlNote" role="status" hidden></p>
+    </div>
+
+    <div id="settings" class="sheet settings" hidden>
+      <div class="settings-header">
+        <button type="button" id="settingsClose" class="icon-button" aria-label="Volver al control">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+        </button>
+        <h2>Configuración</h2>
+      </div>
+      <section class="section">
+        <h3>Fecha y hora</h3>
+        <p id="clock">Consultando…</p>
+        <p id="clockHint" hidden></p>
+        <button type="button" id="sync" class="wide">Sincronizar con este dispositivo</button>
+        <form id="offsetForm">
+          <label for="offset">Desplazamiento respecto de UTC (minutos)</label>
+          <div class="field-row">
+            <input id="offset" type="number" inputmode="text" min="-720" max="840" required>
+            <button>Guardar</button>
+          </div>
+          <p class="help">Buenos Aires usa −180 minutos (UTC−3).</p>
+        </form>
+        <p id="clockNote" class="notice" role="status" hidden></p>
+      </section>
+      <section class="section">
+        <h3>Wi-Fi doméstico</h3>
+        <p id="routerState">Consultando…</p>
+        <p id="routerAddress" hidden></p>
+        <form id="routerForm">
+          <label class="checkbox"><input id="routerEnabled" type="checkbox"> Conectar al router</label>
+          <label for="routerSsid">Nombre de la red</label>
+          <input id="routerSsid" type="text" maxlength="32" autocapitalize="none" spellcheck="false">
+          <div class="field-row scan-row">
+            <button id="scan" type="button">Buscar redes</button>
+            <select id="networks" aria-label="Redes encontradas" hidden></select>
+          </div>
+          <p id="scanState" class="help" role="status" hidden></p>
+          <label for="routerPassword">Contraseña del router</label>
+          <input id="routerPassword" type="password" maxlength="63" autocomplete="new-password">
+          <p class="help">Dejá la contraseña vacía para conservarla si el nombre sigue igual.</p>
+          <div class="field-row">
+            <button class="primary">Guardar conexión</button>
+            <button id="forget" type="button">Olvidar red</button>
+          </div>
+        </form>
+        <p id="routerNote" class="notice" role="status" hidden></p>
+      </section>
+      <section class="section">
+        <h3>Red Wi-Fi propia</h3>
+        <form id="apForm">
+          <label for="apName">Nombre de la red</label>
+          <input id="apName" type="text" maxlength="32" autocapitalize="none" spellcheck="false" required>
+          <label for="apPassword">Nueva contraseña personal</label>
+          <input id="apPassword" type="password" minlength="8" maxlength="63" autocomplete="new-password">
+          <p class="help">Dejá la contraseña vacía para conservarla. Conectate a esta red y abrí http://192.168.4.1.</p>
+          <button class="primary wide">Guardar red propia</button>
+        </form>
+        <p id="apNote" class="notice" role="status" hidden></p>
+      </section>
+      <section class="section">
+        <h3>Información del dispositivo</h3>
+        <dl>
+          <div><dt>Firmware</dt><dd id="infoVersion">—</dd></div>
+          <div><dt>Tiempo de funcionamiento</dt><dd id="uptime">—</dd></div>
+          <div><dt>RTC</dt><dd id="rtcInfo">—</dd></div>
+          <div id="rssiRow" hidden><dt>Señal del router</dt><dd id="rssi">—</dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <footer id="footer" hidden>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg> <span id="rtcFooter">RTC —</span></span>
+      <span><span class="connection-dot" id="connectionDot" aria-hidden="true"></span> <span id="connection" role="status">Conectando…</span></span>
+    </footer>
+  </main>
+</body>
+</html>

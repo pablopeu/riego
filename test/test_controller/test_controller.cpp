@@ -1,10 +1,10 @@
 #include <unity.h>
 #include <initializer_list>
 #include "controller.h"
-#include "network_config.h"
+#include "access.h"
+#include "program_store.h"
 #include "portal_dns.h"
 #include "recovery_button.h"
-#include "telegram_menu.h"
 
 namespace {
 constexpr int64_t Day = 20793;
@@ -87,33 +87,35 @@ void naturalAutomaticCompletionHappensOnceAfterBothZones() {
 void stoppedAndRebootedCyclesDoNotReportCompletion() {
     Controller irrigation(enabled(), save, outputs);
     startAutomatic(irrigation);
-    irrigation.apply(parseCommand("/detener"), 2000, Turn + 1);
+    irrigation.apply({Action::Stop}, 2000, Turn + 1);
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(irrigation.tick(130000, Turn + 129)));
 
     Controller restarted(recorded, save, outputs);
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(0, Turn + 2)));
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(130000, Turn + 132)));
 
-    restarted.apply(parseCommand("/manual 1 1"), 140000, Turn + 140);
+    restarted.apply({Action::Manual, 1}, 140000, Turn + 140);
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::Manual), static_cast<int>(restarted.tick(200000, Turn + 200)));
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(201000, Turn + 201)));
 
-    restarted.apply(parseCommand("/manual 2 1"), 210000, Turn + 210);
-    restarted.apply(parseCommand("/apagar"), 220000, Turn + 220);
+    restarted.apply({Action::Manual, 2}, 210000, Turn + 210);
+    restarted.apply({Action::Pause}, 220000, Turn + 220);
     TEST_ASSERT_EQUAL(static_cast<int>(Cycle::None), static_cast<int>(restarted.tick(280000, Turn + 280)));
 }
 
 void defaultsPausedAndManualAllowed() {
-    Controller irrigation({}, save, outputs);
+    Schedule program;
+    program.zone2 = 1;
+    Controller irrigation(program, save, outputs);
     irrigation.tick(0, Turn - 1);
     irrigation.tick(1000, Turn);
     TEST_ASSERT_EQUAL(0, zone);
     TEST_ASSERT_EQUAL(InvalidTime, irrigation.nextTurn());
     TEST_ASSERT_EQUAL(static_cast<int>(Result::Ok),
-                      static_cast<int>(irrigation.apply(parseCommand("/manual 2 1"), 1100, InvalidTime)));
+                      static_cast<int>(irrigation.apply({Action::Manual, 2}, 1100, InvalidTime)));
     TEST_ASSERT_EQUAL(2, zone);
     TEST_ASSERT_EQUAL(static_cast<int>(Result::Busy),
-                      static_cast<int>(irrigation.apply(parseCommand("/manual 1 1"), 1200, Turn)));
+                      static_cast<int>(irrigation.apply({Action::Manual, 1}, 1200, Turn)));
     irrigation.tick(61100, InvalidTime);
     TEST_ASSERT_EQUAL(0, zone);
 }
@@ -121,11 +123,11 @@ void defaultsPausedAndManualAllowed() {
 void stopRetainsModePausePersists() {
     Controller irrigation(enabled(), save, outputs);
     startAutomatic(irrigation);
-    irrigation.apply(parseCommand("/detener"), 1200, Turn);
+    irrigation.apply({Action::Stop}, 1200, Turn);
     TEST_ASSERT_EQUAL(0, zone);
     TEST_ASSERT_EQUAL(1, recorded.enabled);
-    irrigation.apply(parseCommand("/manual 2 1"), 1300, Turn);
-    irrigation.apply(parseCommand("/apagar"), 1400, Turn);
+    irrigation.apply({Action::Manual, 2}, 1300, Turn);
+    irrigation.apply({Action::Pause}, 1400, Turn);
     TEST_ASSERT_EQUAL(0, zone);
     TEST_ASSERT_EQUAL(0, recorded.enabled);
     Controller reboot(recorded, save, outputs);
@@ -137,7 +139,7 @@ void stopRetainsModePausePersists() {
 void manualOverlapSkipsAutomatic() {
     Controller irrigation(enabled(), save, outputs);
     irrigation.tick(0, Turn - 60);
-    irrigation.apply(parseCommand("/manual 2 1"), 1, Turn - 60);
+    irrigation.apply({Action::Manual, 2}, 1, Turn - 60);
     irrigation.tick(60001, Turn);
     TEST_ASSERT_EQUAL(0, zone);
     TEST_ASSERT_EQUAL(0, saves);
@@ -183,7 +185,7 @@ void shortCutResumesZone1AndKeepsTheOriginalZone2Duration() {
     Controller irrigation(enabled(), save, outputs);
     startAutomatic(irrigation);
     tick(11000, Turn + 10);
-    irrigation.apply(parseCommand("/programar 07:00 5 6"), 11200, Turn + 10);
+    irrigation.apply({Action::Program, 420, 5, 6, 0x7f}, 11200, Turn + 10);
     TEST_ASSERT_EQUAL(39000, recordedResume.remainingMs);
     TEST_ASSERT_EQUAL(1, recordedResume.zone2Minutes);
 
@@ -262,10 +264,10 @@ void longCutInvalidRtcAndSoftwareResetDoNotResume() {
 void stoppingAnAutomaticCycleAndCuttingAManualCycleDoNotResume() {
     Controller irrigation(enabled(), save, outputs);
     startAutomatic(irrigation);
-    irrigation.apply(parseCommand("/detener"), 10000, Turn + 9);
+    irrigation.apply({Action::Stop}, 10000, Turn + 9);
     TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(recordedResume.phase));
 
-    irrigation.apply(parseCommand("/manual 1 5"), 11000, Turn + 10);
+    irrigation.apply({Action::Manual, 1}, 11000, Turn + 10);
     outputs(0);
     Controller reboot(recorded, save, outputs, recordedResume);
     TEST_ASSERT_FALSE(reboot.restore(0, Turn + 40, true));
@@ -312,11 +314,11 @@ void correctionAndMissedTurns() {
 
 void enableAndProgramUseNextFutureTurn() {
     Controller irrigation({}, save, outputs);
-    irrigation.apply(parseCommand("/activar"), 0, Turn);
+    irrigation.apply({Action::Enable}, 0, Turn);
     TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
-    irrigation.apply(parseCommand("/programar 06:31 10 15"), 1000, Turn + 59);
+    irrigation.apply({Action::Program, 391, 10, 15, 0x7f}, 1000, Turn + 59);
     TEST_ASSERT_EQUAL(Turn + 60, irrigation.nextTurn());
-    irrigation.apply(parseCommand("/programar 06:32 3 4"), 2000, Turn + 120);
+    irrigation.apply({Action::Program, 392, 3, 4, 0x7f}, 2000, Turn + 120);
     TEST_ASSERT_EQUAL(Turn + 120 + DaySeconds, irrigation.nextTurn());
     TEST_ASSERT_EQUAL(1, recorded.enabled);
     TEST_ASSERT_EQUAL(3, recorded.zone1);
@@ -327,7 +329,7 @@ void runKeepsOriginalDurationsAcrossMillisWrap() {
     const uint32_t start = UINT32_MAX - 500;
     Controller irrigation(enabled(), save, outputs);
     startAutomatic(irrigation, start);
-    irrigation.apply(parseCommand("/programar 06:30 10 12"), start + 100, Turn);
+    irrigation.apply({Action::Program, 390, 10, 12, 0x7f}, start + 100, Turn);
     tick(start + 60000, Turn + 60);
     TEST_ASSERT_EQUAL(0, zone);
     tick(start + 61000, Turn + 61);
@@ -336,47 +338,177 @@ void runKeepsOriginalDurationsAcrossMillisWrap() {
     TEST_ASSERT_EQUAL(0, zone);
 }
 
-void authorizationAndFreshness() {
-    constexpr int64_t empty[MaxUsers]{};
-    constexpr int64_t users[MaxUsers]{123456789012LL, 987654321123LL};
-    TEST_ASSERT_TRUE(authorized(true, users[0], users));
-    TEST_ASSERT_TRUE(authorized(true, users[1], users));
-    TEST_ASSERT_FALSE(authorized(true, 5, users));
-    TEST_ASSERT_FALSE(authorized(false, users[0], users));
-    TEST_ASSERT_FALSE(authorized(true, 0, users));
-    TEST_ASSERT_FALSE(authorized(true, users[0], empty));
-    TEST_ASSERT_TRUE(fresh(Turn - 30, Turn));
-    TEST_ASSERT_FALSE(fresh(Turn - 31, Turn));
-    TEST_ASSERT_FALSE(fresh(Turn + 1, Turn));
-    TEST_ASSERT_FALSE(fresh(Turn, InvalidTime));
-    TEST_ASSERT_FALSE(fresh(0, Turn));
+void weeklyCalendarCrossesSundayAndMidnight() {
+    constexpr int64_t Sunday = 20793; // 2026-12-06, hora local.
+    const int64_t midnight = Sunday * DaySeconds - BuenosAiresOffset;
+    Schedule schedule = enabled();
+    schedule.minute = 0;
+    schedule.days = (1 << 6) | 1;
+    Controller irrigation(schedule, save, outputs);
+    irrigation.tick(0, midnight - 1);
+    TEST_ASSERT_EQUAL(midnight, irrigation.nextTurn());
+    irrigation.tick(1000, midnight);
+    TEST_ASSERT_EQUAL(1, zone);
+    TEST_ASSERT_EQUAL(Sunday, recorded.lastDay);
+    TEST_ASSERT_EQUAL(midnight + DaySeconds, irrigation.nextTurn());
+    irrigation.apply({Action::Stop}, 2000, midnight);
+    irrigation.tick(3000, midnight + DaySeconds);
+    TEST_ASSERT_EQUAL(1, zone);
+    TEST_ASSERT_EQUAL(Sunday + 1, recorded.lastDay);
+    TEST_ASSERT_EQUAL(midnight + 7 * DaySeconds, irrigation.nextTurn());
 }
 
-void parseStrictInput() {
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/programar 7:00 1 2").action));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/programar 24:00 1 2").action));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/manual 1 61").action));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/manual 1 0").action));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand("/apagar extra").action));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Manual), static_cast<int>(parseCommand("/manual 1 60").action));
-    int64_t id;
-    TEST_ASSERT_TRUE(parseUserId("9223372036854775807", id));
-    TEST_ASSERT_EQUAL(INT64_MAX, id);
-    TEST_ASSERT_FALSE(parseUserId("9223372036854775808", id));
-    TEST_ASSERT_FALSE(parseUserId("0", id));
-    TEST_ASSERT_TRUE(parseUserId("", id));
-    TEST_ASSERT_EQUAL(0, id);
+void scheduleWithNoDaysAndEnableNeverStartsRetroactively() {
+    Schedule schedule = enabled();
+    schedule.days = 0;
+    Controller irrigation(schedule, save, outputs);
+    irrigation.tick(0, Turn - 1);
+    TEST_ASSERT_EQUAL(InvalidTime, irrigation.nextTurn());
+    irrigation.tick(1000, Turn);
+    TEST_ASSERT_EQUAL(0, zone);
+    irrigation.apply({Action::Program, 390, 1, 1, 0x7f}, 1100, Turn);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
+    irrigation.apply({Action::Pause}, 1200, Turn);
+    irrigation.apply({Action::Enable}, 1300, Turn + 1);
+    TEST_ASSERT_EQUAL(Turn + DaySeconds, irrigation.nextTurn());
 }
 
-void portalRequiresBothSettingsMissing() {
-    NetworkConfig config;
-    TEST_ASSERT_TRUE(config.needsSetup());
-    config.ssid[0] = 'R';
-    TEST_ASSERT_FALSE(config.needsSetup());
-    config.token[0] = '1';
-    TEST_ASSERT_FALSE(config.needsSetup());
-    config.ssid[0] = '\0';
-    TEST_ASSERT_FALSE(config.needsSetup());
+void offsetChangesLocalDayAndIsPersisted() {
+    Schedule schedule = enabled();
+    schedule.minute = 0;
+    schedule.days = 1; // Lunes.
+    Controller irrigation(schedule, save, outputs);
+    constexpr int64_t Monday = 20794 * DaySeconds;
+    irrigation.tick(0, Monday - 14 * 3600 - 1);
+    TEST_ASSERT_EQUAL(Monday - BuenosAiresOffset, irrigation.nextTurn());
+    irrigation.apply({Action::Offset, 840}, 50, Monday - 14 * 3600 - 1);
+    TEST_ASSERT_EQUAL(840, recorded.offset);
+    TEST_ASSERT_EQUAL(Monday - 14 * 3600, irrigation.nextTurn());
+    irrigation.tick(1000, Monday - 14 * 3600);
+    TEST_ASSERT_EQUAL(1, zone);
+    irrigation.apply({Action::Stop}, 2000, Monday - 14 * 3600);
+    irrigation.apply({Action::Offset, -720}, 3000, Monday - 14 * 3600);
+    TEST_ASSERT_EQUAL(Monday + 7 * DaySeconds + 12 * 3600, irrigation.nextTurn());
+}
+
+void aLateTurnUsesTheScheduledDay() {
+    Schedule schedule = enabled();
+    schedule.minute = 1439;
+    const int64_t target = Turn - 390 * 60 + 1439 * 60;
+    Controller irrigation(schedule, save, outputs);
+    irrigation.tick(0, target - 1);
+    irrigation.tick(1000, target + 2);
+    TEST_ASSERT_EQUAL(Day, recorded.lastDay);
+}
+
+void manualUsesSavedDurationAndRejectsInvalidParameters() {
+    Controller irrigation({}, save, outputs);
+    TEST_ASSERT_EQUAL(static_cast<int>(Result::Invalid),
+                      static_cast<int>(irrigation.apply({Action::Manual, 3}, 0, InvalidTime)));
+    for (const Command invalid : {Command{Action::Program, 1440, 1, 1, 0},
+                                  Command{Action::Program, 0, 0, 1, 1},
+                                  Command{Action::Program, 0, 1, 61, 1},
+                                  Command{Action::Program, 0, 1, 1, 128},
+                                  Command{Action::Offset, 841}}) {
+        TEST_ASSERT_EQUAL(static_cast<int>(Result::Invalid),
+                          static_cast<int>(irrigation.apply(invalid, 0, InvalidTime)));
+    }
+    TEST_ASSERT_EQUAL(0, saves);
+    irrigation.apply({Action::Manual, 2}, 10, InvalidTime);
+    TEST_ASSERT_EQUAL(2, zone);
+    TEST_ASSERT_EQUAL(8 * 60000, irrigation.remaining(10));
+    irrigation.apply({Action::Program, 390, 5, 1, 0x7f}, 20, InvalidTime);
+    TEST_ASSERT_EQUAL(8 * 60000 - 10, irrigation.remaining(20));
+    irrigation.apply({Action::Stop}, 30, InvalidTime);
+    TEST_ASSERT_EQUAL(0, zone);
+    irrigation.apply({Action::Manual, 2}, 40, InvalidTime);
+    TEST_ASSERT_EQUAL(60000, irrigation.remaining(40));
+}
+
+void programMigrationDoesNotResumeOldFirmware() {
+    struct OldSchedule {
+        uint32_t day = Day;
+        uint16_t minute = 541;
+        uint8_t zone1 = 28;
+        uint8_t zone2 = 49;
+        uint8_t enabled = 1;
+        uint8_t reserved[3]{};
+    };
+    struct OldProgram {
+        ResumePoint resume = {Turn, 1000, Phase::Zone1, 2, {}};
+        OldSchedule program;
+        uint32_t build = 13;
+    };
+    OldProgram old;
+    Schedule schedule;
+    ResumePoint resume;
+    TEST_ASSERT_TRUE(decodeProgram(&old.program, sizeof(old.program), true, 13, schedule, resume));
+    TEST_ASSERT_TRUE(decodeProgram(&old, sizeof(old), true, 13, schedule, resume));
+    TEST_ASSERT_EQUAL(Day, schedule.lastDay);
+    TEST_ASSERT_EQUAL(541, schedule.minute);
+    TEST_ASSERT_EQUAL(28, schedule.zone1);
+    TEST_ASSERT_EQUAL(49, schedule.zone2);
+    TEST_ASSERT_EQUAL(1, schedule.enabled);
+    TEST_ASSERT_EQUAL(0x7f, schedule.days);
+    TEST_ASSERT_EQUAL(BuenosAiresMinutes, schedule.offset);
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(resume.phase));
+    old.program.zone2 = 0;
+    TEST_ASSERT_FALSE(decodeProgram(&old, sizeof(old), true, 13, schedule, resume));
+}
+
+void persistedProgramUsesSchemaAndFirmwareIdentity() {
+    StoredProgram saved{2, 44, {Turn, 1000, Phase::Zone1, 2, {}}, enabled()};
+    Schedule schedule;
+    ResumePoint resume;
+    saved.schedule.days = 0x21;
+    saved.schedule.offset = 330;
+    TEST_ASSERT_TRUE(decodeProgram(&saved, sizeof(saved), false, 44, schedule, resume));
+    TEST_ASSERT_EQUAL(0x21, schedule.days);
+    TEST_ASSERT_EQUAL(330, schedule.offset);
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Zone1), static_cast<int>(resume.phase));
+    TEST_ASSERT_TRUE(decodeProgram(&saved, sizeof(saved), false, 43, schedule, resume));
+    TEST_ASSERT_EQUAL(static_cast<int>(Phase::Idle), static_cast<int>(resume.phase));
+    saved.schema = 1;
+    TEST_ASSERT_FALSE(decodeProgram(&saved, sizeof(saved), false, 44, schedule, resume));
+}
+
+void factoryAccessBlocksOperationsAndHomeNeedsCookie() {
+    const auto check = [](Access expected, bool direct, bool personal, bool session, bool pending) {
+        TEST_ASSERT_EQUAL(static_cast<int>(expected), static_cast<int>(accessLevel(direct, personal, session, pending)));
+    };
+    check(Access::Setup, true, false, false, false);
+    check(Access::Setup, true, false, true, false);
+    check(Access::Blocked, false, false, true, false);
+    check(Access::Authorized, true, true, false, false);
+    check(Access::Login, false, true, false, false);
+    check(Access::Authorized, false, true, true, false);
+    check(Access::Blocked, true, true, true, true);
+    TEST_ASSERT_FALSE(hasSession("riego_session=old", "rotated"));
+    TEST_ASSERT_FALSE(hasSession("not_riego_session=rotated", "rotated"));
+    TEST_ASSERT_FALSE(hasSession("riego_session=", ""));
+    TEST_ASSERT_TRUE(hasSession("theme=dark; riego_session=rotated; example=1", "rotated"));
+    TEST_ASSERT_FALSE(validPersonalPassword(FactoryPassword));
+    TEST_ASSERT_FALSE(validPersonalPassword("corta"));
+    TEST_ASSERT_FALSE(validPersonalPassword("claveCon\nSalto"));
+    TEST_ASSERT_TRUE(validPersonalPassword("mi clave 123"));
+}
+
+void externalMutationsAndMalformedNumbersAreRejected() {
+    constexpr char Form[] = "application/x-www-form-urlencoded";
+    TEST_ASSERT_TRUE(localMutation("riego.local", "http://riego.local", "1", Form));
+    TEST_ASSERT_TRUE(localMutation("192.168.4.1:80", "http://192.168.4.1", "1", Form));
+    TEST_ASSERT_FALSE(localMutation("riego.local", "https://other.example", "1", Form));
+    TEST_ASSERT_FALSE(localMutation("riego.local", "null", "1", Form));
+    TEST_ASSERT_FALSE(localMutation("riego.local", "", "", Form));
+    TEST_ASSERT_FALSE(localMutation("riego.local", "", "1", "text/plain"));
+    int64_t result;
+    TEST_ASSERT_TRUE(parseInteger("-180", -720, 840, result));
+    TEST_ASSERT_EQUAL(-180, result);
+    TEST_ASSERT_FALSE(parseInteger("60.0", 1, 60, result));
+    TEST_ASSERT_FALSE(parseInteger("1 min", 1, 60, result));
+    TEST_ASSERT_FALSE(parseInteger("1 ", 1, 60, result));
+    TEST_ASSERT_FALSE(parseInteger("9999999999999999999999", 1, 60, result));
+    TEST_ASSERT_FALSE(parseInteger("61", 1, 60, result));
 }
 
 void recoveryButtonOnlyTriggersOncePerLongPress() {
@@ -402,94 +534,6 @@ void recoveryButtonHoldSurvivesMillisWrap() {
     TEST_ASSERT_FALSE(button.update(true, start));
     TEST_ASSERT_FALSE(button.update(true, start + 4999));
     TEST_ASSERT_TRUE(button.update(true, start + 5000));
-}
-
-void onlyFirstAuthorizedUserCanAddUsers() {
-    NetworkConfig config;
-    const auto add = [&](int64_t sender, int64_t target) {
-        return static_cast<int>(config.addUser(sender, target));
-    };
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::NotAdmin), add(14, 15));
-    config.users[1] = 14;
-    config.users[3] = 15;
-    TEST_ASSERT_TRUE(config.isAdmin(14));
-    TEST_ASSERT_FALSE(config.isAdmin(15));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::NotAdmin), add(15, 16));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::InvalidId), add(14, -1));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::AlreadyAuthorized), add(14, 15));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 16));
-    TEST_ASSERT_TRUE(config.isAdmin(14));
-    TEST_ASSERT_FALSE(config.isAdmin(16));
-    TEST_ASSERT_EQUAL(14, config.users[0]);
-    TEST_ASSERT_EQUAL(15, config.users[1]);
-    TEST_ASSERT_EQUAL(16, config.users[2]);
-    TEST_ASSERT_TRUE(authorized(true, 16, config.users));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 17));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Added), add(14, 18));
-    TEST_ASSERT_EQUAL(static_cast<int>(AddUserResult::Full), add(14, 19));
-    TEST_ASSERT_FALSE(authorized(true, 19, config.users));
-}
-
-void addUserCommandAcceptsOnlyOnePositiveId() {
-    const auto command = parseCommand("/agregar_usuario 9223372036854775807 ");
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::AddUser), static_cast<int>(command.action));
-    TEST_ASSERT_TRUE(command.userId == INT64_MAX);
-    for (const char *input : {"/agregar_usuario", "/agregar_usuario 0", "/agregar_usuario -2",
-                              "/agregar_usuario 1 2", "/agregar_usuario 9223372036854775808"}) {
-        TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), static_cast<int>(parseCommand(input).action));
-    }
-}
-
-void telegramButtonsReuseExistingCommands() {
-    const auto action = [](const char *text) {
-        return static_cast<int>(TelegramMenu::command(text).action);
-    };
-    TEST_ASSERT_EQUAL(action("/estado"), action(TelegramMenu::Status));
-    TEST_ASSERT_EQUAL(action("/activar"), action(TelegramMenu::Enable));
-    TEST_ASSERT_EQUAL(action("/apagar"), action(TelegramMenu::Disable));
-    TEST_ASSERT_EQUAL(action("/detener"), action(TelegramMenu::Stop));
-    TEST_ASSERT_EQUAL(action("/ayuda"), action(TelegramMenu::Help));
-    TEST_ASSERT_EQUAL(action("/ayuda"), action("/menu"));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), action(TelegramMenu::Manual));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), action(TelegramMenu::Program));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), action(TelegramMenu::AddUser));
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Invalid), action("1 5"));
-}
-
-void telegramEntryAcceptsPlainTextForThePendingAction() {
-    constexpr uint32_t started = UINT32_MAX - 10;
-    TelegramMenu::Entry manualEntry{1, TelegramMenu::Input::Manual, started};
-    const auto manual = manualEntry.command("1 5", started + 180000);
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Manual), static_cast<int>(manual.action));
-    TEST_ASSERT_EQUAL(1, manual.first);
-    TEST_ASSERT_EQUAL(5, manual.second);
-
-    TelegramMenu::Entry programEntry{2, TelegramMenu::Input::Program, started};
-    const auto program = programEntry.command("06:30 12 8", started);
-    TEST_ASSERT_EQUAL(static_cast<int>(Action::Program), static_cast<int>(program.action));
-    TEST_ASSERT_EQUAL(390, program.minute);
-    TEST_ASSERT_EQUAL(12, program.first);
-    TEST_ASSERT_EQUAL(8, program.second);
-
-    const auto invalid = static_cast<int>(Action::Invalid);
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("1 5", started + 180001).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(programEntry.command("1 5", started).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("2 61", started).action));
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(manualEntry.command("06:30 12 8", started).action));
-    programEntry.input = TelegramMenu::Input::None;
-    TEST_ASSERT_EQUAL(invalid, static_cast<int>(programEntry.command("06:30 12 8", started).action));
-}
-
-void telegramToggleLabelsFollowTheController() {
-    using namespace TelegramMenu;
-    TEST_ASSERT_EQUAL_STRING(Enable, autoLabel(0));
-    TEST_ASSERT_EQUAL_STRING(Manual, manualLabel(0));
-    TEST_ASSERT_EQUAL_STRING(Disable, autoLabel(AutoEnabled));
-    TEST_ASSERT_EQUAL_STRING(Manual, manualLabel(AutoEnabled));
-    TEST_ASSERT_EQUAL_STRING(Enable, autoLabel(Watering));
-    TEST_ASSERT_EQUAL_STRING(Stop, manualLabel(Watering));
-    TEST_ASSERT_EQUAL_STRING(Disable, autoLabel(AutoEnabled | Watering));
-    TEST_ASSERT_EQUAL_STRING(Stop, manualLabel(AutoEnabled | Watering));
 }
 
 void portalDnsReturnsLocalIpv4() {
@@ -548,16 +592,17 @@ int main() {
     RUN_TEST(correctionAndMissedTurns);
     RUN_TEST(enableAndProgramUseNextFutureTurn);
     RUN_TEST(runKeepsOriginalDurationsAcrossMillisWrap);
-    RUN_TEST(authorizationAndFreshness);
-    RUN_TEST(parseStrictInput);
-    RUN_TEST(portalRequiresBothSettingsMissing);
+    RUN_TEST(weeklyCalendarCrossesSundayAndMidnight);
+    RUN_TEST(scheduleWithNoDaysAndEnableNeverStartsRetroactively);
+    RUN_TEST(offsetChangesLocalDayAndIsPersisted);
+    RUN_TEST(aLateTurnUsesTheScheduledDay);
+    RUN_TEST(manualUsesSavedDurationAndRejectsInvalidParameters);
+    RUN_TEST(programMigrationDoesNotResumeOldFirmware);
+    RUN_TEST(persistedProgramUsesSchemaAndFirmwareIdentity);
+    RUN_TEST(factoryAccessBlocksOperationsAndHomeNeedsCookie);
+    RUN_TEST(externalMutationsAndMalformedNumbersAreRejected);
     RUN_TEST(recoveryButtonOnlyTriggersOncePerLongPress);
     RUN_TEST(recoveryButtonHoldSurvivesMillisWrap);
-    RUN_TEST(onlyFirstAuthorizedUserCanAddUsers);
-    RUN_TEST(addUserCommandAcceptsOnlyOnePositiveId);
-    RUN_TEST(telegramButtonsReuseExistingCommands);
-    RUN_TEST(telegramEntryAcceptsPlainTextForThePendingAction);
-    RUN_TEST(telegramToggleLabelsFollowTheController);
     RUN_TEST(portalDnsReturnsLocalIpv4);
     RUN_TEST(portalDnsIgnoresTruncatedPacketsAndAnswersIpv6WithoutAnAddress);
     return UNITY_END();

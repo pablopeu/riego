@@ -1,9 +1,5 @@
 #include "controller.h"
 
-#include <cctype>
-#include <cstring>
-#include <limits>
-
 namespace {
 constexpr uint32_t CheckpointInterval = 10000;
 constexpr uint32_t ReservedWatering = CheckpointInterval + 1000;
@@ -13,27 +9,8 @@ bool validMinutes(unsigned minutes) {
     return minutes >= 1 && minutes <= 60;
 }
 
-const char *spaces(const char *text) {
-    while (std::isspace(static_cast<unsigned char>(*text))) ++text;
-    return text;
-}
-
-bool digit(char c) {
-    return c >= '0' && c <= '9';
-}
-
-int number(const char *&text) {
-    if (!digit(*text)) return -1;
-    int value = 0;
-    while (digit(*text)) {
-        value = value * 10 + (*text++ - '0');
-        if (value > 60) return -1;
-    }
-    return value;
-}
-
-int64_t localDay(int64_t utc) {
-    return (utc + BuenosAiresOffset) / DaySeconds;
+int64_t localDay(int64_t utc, int16_t offset) {
+    return (utc + offset * 60) / DaySeconds;
 }
 
 ResumePoint point(Phase phase, int64_t utc, uint32_t duration, uint8_t zone2Minutes) {
@@ -55,89 +32,15 @@ bool canResume(const Schedule &schedule, const ResumePoint &progress, int64_t ut
 
 bool validSchedule(const Schedule &s) {
     return s.minute < 1440 && validMinutes(s.zone1) && validMinutes(s.zone2) &&
-           s.enabled <= 1 && s.lastDay < 50000;
+           s.enabled <= 1 && s.days <= 0x7f && validOffset(s.offset) && s.lastDay < 50000;
 }
 
-bool authorized(bool privateChat, int64_t sender, const int64_t (&users)[MaxUsers]) {
-    if (!privateChat || sender <= 0) return false;
-    for (auto id : users) {
-        if (id == sender) return true;
-    }
-    return false;
+bool validUtc(int64_t utc) {
+    return utc >= EarliestUtc && utc <= LatestUtc;
 }
 
-bool fresh(int64_t sent, int64_t now) {
-    return sent > 0 && sent <= now && now - sent <= CommandLifetime;
-}
-
-bool parseUserId(const char *text, int64_t &id) {
-    if (!*text) {
-        id = 0;
-        return true;
-    }
-    int64_t value = 0;
-    for (; *text; ++text) {
-        if (!digit(*text)) return false;
-        int d = *text - '0';
-        if (value > (std::numeric_limits<int64_t>::max() - d) / 10) return false;
-        value = value * 10 + d;
-    }
-    if (!value) return false;
-    id = value;
-    return true;
-}
-
-Command parseCommand(const char *text) {
-    const char *start = spaces(text);
-    const char *end = start;
-    while (*end && spaces(end) == end) ++end;
-    const size_t size = end - start;
-    const char *arg = spaces(end);
-    const auto is = [&](const char *name) {
-        return size == std::strlen(name) && std::strncmp(start, name, size) == 0;
-    };
-    if (!*arg) {
-        if (is("/estado")) return {Action::Status};
-        if (is("/activar")) return {Action::Enable};
-        if (is("/apagar")) return {Action::Pause};
-        if (is("/detener")) return {Action::Stop};
-        if (is("/ayuda") || is("/start") || is("/menu")) return {Action::Help};
-    }
-    if (is("/agregar_usuario")) {
-        const char *endId = arg;
-        while (digit(*endId)) ++endId;
-        const size_t digits = endId - arg;
-        char id[20]{};
-        if (!digits || digits >= sizeof(id) || *spaces(endId)) return {};
-        std::memcpy(id, arg, digits);
-        Command command{Action::AddUser};
-        return parseUserId(id, command.userId) ? command : Command{};
-    }
-    if (is("/manual")) {
-        int zone = number(arg);
-        if (spaces(arg) == arg) return {};
-        arg = spaces(arg);
-        int minutes = number(arg);
-        if ((zone == 1 || zone == 2) && minutes > 0 && !*spaces(arg)) {
-            return {Action::Manual, 0, static_cast<uint8_t>(zone), static_cast<uint8_t>(minutes)};
-        }
-    }
-    if (is("/programar") && std::strlen(arg) >= 6 &&
-        digit(arg[0]) && digit(arg[1]) && arg[2] == ':' && digit(arg[3]) && digit(arg[4]) &&
-        spaces(arg + 5) != arg + 5) {
-        int hour = (arg[0] - '0') * 10 + arg[1] - '0';
-        int minute = (arg[3] - '0') * 10 + arg[4] - '0';
-        arg = spaces(arg + 5);
-        int first = number(arg);
-        if (spaces(arg) == arg) return {};
-        arg = spaces(arg);
-        int second = number(arg);
-        if (hour < 24 && minute < 60 && first > 0 && second > 0 && !*spaces(arg)) {
-            return {Action::Program, static_cast<uint16_t>(hour * 60 + minute),
-                    static_cast<uint8_t>(first), static_cast<uint8_t>(second)};
-        }
-    }
-    return {};
+bool validOffset(int64_t offset) {
+    return offset >= -720 && offset <= 840;
 }
 
 Controller::Controller(Schedule initial, Save save, Outputs outputs, ResumePoint resume)
@@ -161,12 +64,20 @@ bool Controller::restore(uint32_t now, int64_t utc, bool powerReset) {
 
 void Controller::plan(int64_t utc) {
     nextTurn_ = InvalidTime;
-    if (!schedule_.enabled || utc == InvalidTime) return;
-    int64_t day = localDay(utc);
-    int64_t turn = day * DaySeconds - BuenosAiresOffset + schedule_.minute * 60;
-    if (turn <= utc) ++day;
+    if (!schedule_.enabled || !schedule_.days || utc == InvalidTime) return;
+    const int offsetSeconds = schedule_.offset * 60;
+    int64_t day = localDay(utc, schedule_.offset);
+    const int64_t start = schedule_.minute * 60 - offsetSeconds;
+    if (day * DaySeconds + start <= utc) ++day;
     if (day <= schedule_.lastDay) day = static_cast<int64_t>(schedule_.lastDay) + 1;
-    nextTurn_ = day * DaySeconds - BuenosAiresOffset + schedule_.minute * 60;
+    for (int i = 0; i < 7; ++i, ++day) {
+        const int weekday = (day + 3) % 7; // 1970-01-01 fue jueves.
+        if (schedule_.days & (1U << weekday)) {
+            const int64_t turn = day * DaySeconds + start;
+            if (validUtc(turn)) nextTurn_ = turn;
+            return;
+        }
+    }
 }
 
 bool Controller::persist(const Schedule &candidate, const ResumePoint &progress) {
@@ -230,12 +141,13 @@ Cycle Controller::tick(uint32_t now, int64_t utc, bool corrected) {
         return completed;
     }
     if (utc < nextTurn_) return completed;
-    const bool onTime = utc - nextTurn_ <= 2;
+    const int64_t nextTurn = nextTurn_;
+    const bool onTime = utc - nextTurn <= 2;
     plan(utc);
     if (!onTime || wasBusy) return completed;
 
     Schedule candidate = schedule_;
-    candidate.lastDay = static_cast<uint32_t>(localDay(utc));
+    candidate.lastDay = static_cast<uint32_t>(localDay(nextTurn, schedule_.offset));
     const uint32_t duration = candidate.zone1 * 60000UL;
     if (!persist(candidate, point(Phase::Zone1, utc, duration, candidate.zone2))) return completed;
     lastCheckpoint_ = now;
@@ -243,6 +155,10 @@ Cycle Controller::tick(uint32_t now, int64_t utc, bool corrected) {
     cycle_ = Cycle::Automatic;
     enter(Phase::Zone1, now, duration);
     return completed;
+}
+
+bool Controller::clearCheckpoint() {
+    return resume_.phase == Phase::Idle || persist(schedule_, {});
 }
 
 Result Controller::apply(Command command, uint32_t now, int64_t utc) {
@@ -256,30 +172,40 @@ Result Controller::apply(Command command, uint32_t now, int64_t utc) {
             return persist(candidate, {}) ? Result::Ok : Result::StorageError;
         case Action::Stop:
             enter(Phase::Idle, now);
-            if (resume_.phase != Phase::Idle && !persist(candidate, {})) return Result::StorageError;
-            break;
+            return clearCheckpoint() ? Result::Ok : Result::StorageError;
         case Action::Enable:
+            if (candidate.enabled && !storageError_) return Result::Ok;
             candidate.enabled = 1;
-            if (!persist(candidate, cycle_ == Cycle::Automatic ? resume_ : ResumePoint{})) return Result::StorageError;
-            plan(utc);
             break;
-        case Action::Program: {
-            const bool changedTime = candidate.minute != command.minute;
-            candidate.minute = command.minute;
+        case Action::Program:
+            if (command.value < 0 || command.value >= 1440 ||
+                !validMinutes(command.first) || !validMinutes(command.second) || command.days > 0x7f) {
+                return Result::Invalid;
+            }
+            if (!storageError_ && candidate.minute == command.value && candidate.zone1 == command.first &&
+                candidate.zone2 == command.second && candidate.days == command.days) return Result::Ok;
+            candidate.minute = command.value;
             candidate.zone1 = command.first;
             candidate.zone2 = command.second;
-            if (!persist(candidate, cycle_ == Cycle::Automatic ? resume_ : ResumePoint{})) return Result::StorageError;
-            if (changedTime) plan(utc);
+            candidate.days = command.days;
             break;
-        }
+        case Action::Offset:
+            if (!validOffset(command.value)) return Result::Invalid;
+            if (candidate.offset == command.value && !storageError_) return Result::Ok;
+            candidate.offset = command.value;
+            break;
         case Action::Manual:
+            if (command.value != 1 && command.value != 2) return Result::Invalid;
             if (phase_ != Phase::Idle) return Result::Busy;
             followingMinutes_ = 0;
             cycle_ = Cycle::Manual;
-            enter(command.first == 1 ? Phase::Zone1 : Phase::Zone2, now, command.second * 60000UL);
-            break;
+            enter(command.value == 1 ? Phase::Zone1 : Phase::Zone2, now,
+                  (command.value == 1 ? candidate.zone1 : candidate.zone2) * 60000UL);
+            return Result::Ok;
         default:
-            break;
+            return Result::Invalid;
     }
+    if (!persist(candidate, cycle_ == Cycle::Automatic ? resume_ : ResumePoint{})) return Result::StorageError;
+    plan(utc);
     return Result::Ok;
 }

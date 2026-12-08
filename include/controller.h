@@ -1,21 +1,22 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 
-constexpr size_t MaxUsers = 5;
 constexpr int64_t InvalidTime = -1;
-constexpr uint32_t CommandLifetime = 30;
 constexpr int64_t DaySeconds = 86400;
-constexpr int64_t BuenosAiresOffset = -3 * 3600;
+constexpr int16_t BuenosAiresMinutes = -180;
+constexpr int64_t BuenosAiresOffset = BuenosAiresMinutes * 60;
+constexpr int64_t EarliestUtc = 1704067200; // 2024-01-01
+constexpr int64_t LatestUtc = 2145916799; // Límite elegido para time_t de 32 bits.
 
 struct Schedule {
-    uint32_t lastDay = 0; // Día local desde 1970. También protege ante retrocesos del RTC.
+    uint32_t lastDay = 0; // Día local desde 1970. Protege también ante retrocesos del RTC.
     uint16_t minute = 390;
     uint8_t zone1 = 12;
     uint8_t zone2 = 8;
     uint8_t enabled = 0;
-    uint8_t reserved[3]{};
+    uint8_t days = 0x7f; // Bit 0: lunes. Bit 6: domingo.
+    int16_t offset = BuenosAiresMinutes;
 };
 
 enum class Phase : uint8_t { Idle, Zone1, Gap, Zone2 };
@@ -28,21 +29,19 @@ struct ResumePoint {
     uint8_t reserved[2]{};
 };
 
-enum class Result { Ok, Busy, StorageError };
-enum class Action { Invalid, Status, Program, Enable, Pause, Manual, Stop, Help, AddUser };
+enum class Result : uint8_t { Ok, Busy, StorageError, Invalid, ClockError };
+enum class Action : uint8_t { Status, Program, Enable, Pause, Manual, Stop, Offset, Sync };
 struct Command {
-    Action action = Action::Invalid;
-    uint16_t minute = 0;
+    Action action = Action::Status;
+    int64_t value = 0;
     uint8_t first = 0;
     uint8_t second = 0;
-    int64_t userId = 0;
+    uint8_t days = 0;
 };
 
 bool validSchedule(const Schedule &schedule);
-bool authorized(bool privateChat, int64_t sender, const int64_t (&users)[MaxUsers]);
-bool fresh(int64_t sent, int64_t now);
-bool parseUserId(const char *text, int64_t &id);
-Command parseCommand(const char *text);
+bool validUtc(int64_t utc);
+bool validOffset(int64_t offset);
 
 class Controller {
 public:
@@ -53,6 +52,7 @@ public:
     bool restore(uint32_t now, int64_t utc, bool powerReset);
     Cycle tick(uint32_t now, int64_t utc, bool corrected = false);
     Result apply(Command command, uint32_t now, int64_t utc);
+    bool clearCheckpoint();
     const Schedule &schedule() const { return schedule_; }
     Phase phase() const { return phase_; }
     int64_t nextTurn() const { return nextTurn_; }
