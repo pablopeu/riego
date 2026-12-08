@@ -8,7 +8,7 @@ constexpr char FactorySsid[] = "Riego";
 constexpr char FactoryPassword[] = "riego123";
 constexpr char AdminCookie[] = "riego_session";
 
-enum class Access { Setup, Login, Authorized, Blocked };
+enum class Access { Setup, Login, Authorized, Pending, Blocked };
 
 bool validSsid(std::string_view value);
 bool validPassword(std::string_view value, bool allowEmpty);

@@ -42,7 +42,8 @@ bool offerLocalDns() {
     const auto advertise = esp_netif_dhcps_option(netif, ESP_NETIF_OP_SET,
                                                   ESP_NETIF_DOMAIN_NAME_SERVER, &offer, sizeof(offer));
     const auto started = esp_netif_dhcps_start(netif);
-    return setDns == ESP_OK && advertise == ESP_OK && started == ESP_OK;
+    return setDns == ESP_OK && advertise == ESP_OK &&
+           (started == ESP_OK || started == ESP_ERR_ESP_NETIF_DHCP_ALREADY_STARTED);
 }
 
 bool validSaved(const NetworkConfig &saved) {
@@ -94,11 +95,22 @@ bool Connectivity::pending() const {
 bool Connectivity::startAp() {
     dns_.stop();
     if (apUp_) WiFi.softAPdisconnect(true);
-    if (!WiFi.softAP(config_.apName, config_.password) ||
-        !WiFi.softAPConfig(ApAddress, ApAddress, Mask)) return false;
-    if (!offerLocalDns() || !dns_.begin(ApAddress, 53)) {
-        Serial.println("DNS del portal no disponible; usar 192.168.4.1.");
+    if (!WiFi.softAP(config_.apName, config_.password)) {
+        Serial.println("No se pudo iniciar el punto de acceso WPA2.");
+        return false;
     }
+    // ESP-IDF ya crea esta interfaz con IP 192.168.4.1/24 y DHCP activo.
+    // Evitamos reiniciar el DHCP para volver a configurar los mismos valores.
+    if (WiFi.softAPIP() != ApAddress || WiFi.softAPSubnetMask() != Mask) {
+        if (!WiFi.softAPConfig(ApAddress, ApAddress, Mask)) {
+            Serial.println("No se pudo configurar la dirección del punto de acceso.");
+            return false;
+        }
+    }
+    const bool announced = offerLocalDns();
+    const bool listening = dns_.begin(ApAddress, 53);
+    if (announced && listening) Serial.println("Red propia activa en 192.168.4.1 · DNS del portal activo.");
+    else Serial.printf("Red propia activa en 192.168.4.1 · DNS anunciado: %d, escucha: %d.\n", announced, listening);
     return true;
 }
 
@@ -150,10 +162,17 @@ const char *Connectivity::routerState() const {
     return (connecting_ || restartStation_) ? "Conectando…" : "Sin conexión · reintento automático";
 }
 
+bool Connectivity::apEndpoint(const IPAddress &local, const IPAddress &peer) const {
+    return local == ApAddress && (uint32_t(peer) & uint32_t(Mask)) == uint32_t(ApAddress);
+}
+
 bool Connectivity::direct(const IPAddress &local, const IPAddress &peer) const {
-    if (!apUp_ || local != ApAddress || (uint32_t(peer) & uint32_t(Mask)) != uint32_t(ApAddress)) return false;
-    // El destino puede ser alcanzable desde la otra interfaz. Verificamos que
-    // la IP de origen pertenezca a una estación asociada a nuestro AP por DHCP.
+    if (!apUp_ || !apEndpoint(local, peer)) return false;
+    // Con el AP como única interfaz Wi-Fi no hay otra red por la que se
+    // pueda llegar. El alta funciona aunque todavía no figure el lease DHCP.
+    if (WiFi.getMode() == WIFI_MODE_AP) return true;
+    // En AP+STA verificamos además que la IP de origen pertenezca a una
+    // estación asociada a nuestro AP por DHCP.
     wifi_sta_list_t stations{};
     esp_netif_sta_list_t leases{};
     if (esp_wifi_ap_get_sta_list(&stations) != ESP_OK ||

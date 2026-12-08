@@ -50,7 +50,7 @@ public:
         });
         http.onNotFound([&] {
             if (!hostAllowed()) return;
-            if (http.method() == HTTP_GET && isDirect() && !http.uri().startsWith("/api/")) redirect();
+            if (portalProbe()) redirect();
             else error(404, "Ruta desconocida.");
         });
         http.begin();
@@ -101,13 +101,20 @@ private:
         return network.direct(client.localIP(), client.remoteIP());
     }
 
+    bool portalProbe() {
+        // Redirigir HTTP ayuda al detector cautivo. Esto no otorga acceso a la API.
+        auto client = http.client();
+        return (http.method() == HTTP_GET || http.method() == HTTP_HEAD) &&
+               network.apEndpoint(client.localIP(), client.remoteIP()) && !http.uri().startsWith("/api/");
+    }
+
     bool hostAllowed() {
         const auto host = http.hostHeader();
         const auto endpoint = http.client().localIP();
         if (endpoint == ApAddress && matchesHost(host, "192.168.4.1")) return true;
         if (endpoint != ApAddress && network.connected() && endpoint == WiFi.localIP() &&
             (matchesHost(host, Mdns) || matchesHost(host, endpoint.toString()))) return true;
-        if (http.method() == HTTP_GET && isDirect() && !http.uri().startsWith("/api/")) redirect();
+        if (portalProbe()) redirect();
         else error(403, "Abrí la interfaz desde la dirección local del controlador.");
         return false;
     }
@@ -134,7 +141,8 @@ private:
             case Access::Authorized: return true;
             case Access::Login: error(401, "Ingresá la contraseña personal."); break;
             case Access::Setup: error(403, "Primero establecé tu contraseña personal."); break;
-            case Access::Blocked: error(503, "La red propia se está actualizando."); break;
+            case Access::Pending: error(503, "La red propia se está actualizando."); break;
+            case Access::Blocked: error(403, "Conectate a la red Wi-Fi propia de Riego para configurar el acceso."); break;
         }
         return false;
     }
@@ -156,7 +164,8 @@ private:
             case Access::Setup: doc["access"] = "setup"; break;
             case Access::Login: doc["access"] = "login"; break;
             case Access::Authorized: doc["access"] = "authorized"; break;
-            case Access::Blocked: doc["access"] = "pending"; break;
+            case Access::Pending: doc["access"] = "pending"; break;
+            case Access::Blocked: doc["access"] = "blocked"; break;
         }
         doc["version"] = RIEGO_VERSION;
         json(200, doc);

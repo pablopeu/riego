@@ -12,6 +12,8 @@ Riego controla dos zonas desde el navegador de tu celular. Elegís a qué hora y
 
 ![Primera conexión. Pantalla «Elegí tu contraseña» con el campo de contraseña personal y el botón Guardar contraseña.](docs/img/alta-local.png)
 
+El aviso de inicio de sesión depende del celular y puede tardar unos segundos. En iPhone, si el aviso dejó de aparecer después de elegir **Sin Internet**, podés olvidar la red y conectarte de nuevo. La dirección **`http://192.168.4.1`** permite abrir la misma pantalla directamente.
+
 La clave de fábrica solo sirve para preparar el acceso. La pantalla de control se habilita después de elegir tu clave personal. En las siguientes conexiones, el celular puede recordar la nueva clave y la pantalla se abre directamente.
 
 ## Programá el riego

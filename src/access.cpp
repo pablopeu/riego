@@ -54,7 +54,7 @@ bool localMutation(std::string_view host, std::string_view origin, std::string_v
 }
 
 Access accessLevel(bool direct, bool personal, bool session, bool resetting) {
-    if (resetting) return Access::Blocked;
+    if (resetting) return Access::Pending;
     if (!personal) return direct ? Access::Setup : Access::Blocked;
     return direct || session ? Access::Authorized : Access::Login;
 }

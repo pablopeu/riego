@@ -199,7 +199,7 @@ function gate(mode, data = {}) {
   const setup = mode === 'setup';
   const login = mode === 'login';
   $('gateForm').hidden = !setup && !login;
-  $('retry').hidden = mode !== 'offline' && mode !== 'reconnect';
+  $('retry').hidden = mode !== 'offline' && mode !== 'reconnect' && mode !== 'blocked';
   if (was !== mode) {
     $('gatePassword').value = '';
     note('gateNote');
@@ -210,6 +210,7 @@ function gate(mode, data = {}) {
   const copy = {
     setup: ['Elegí tu contraseña', 'Usá de 8 a 63 caracteres ASCII. Es la clave de la red propia y la que vas a usar para ingresar desde tu red doméstica.'],
     login: ['Ingresá a Riego', 'Usá la contraseña personal que elegiste al instalar el controlador.'],
+    blocked: ['Conectate a Riego', 'Elegí la red Wi-Fi propia del controlador y volvé a intentar desde esta página.'],
     offline: ['Sin conexión', 'Conectate a la red Wi-Fi de Riego y volvé a intentar.'],
     pending: ['Actualizando el acceso…', 'Esperá un momento.'],
     reconnect: ['Volvé a conectarte', `Elegí la red ${data.name} con tu contraseña personal y abrí http://192.168.4.1. Si el celular conserva la clave anterior, elegí Olvidar red y conectate de nuevo.`]

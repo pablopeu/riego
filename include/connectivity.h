@@ -24,6 +24,7 @@ public:
     bool personalize(const String &name, const String &password);
     bool configureRouter(bool enabled, bool forget, const String &ssid, const String &password);
     bool scan();
+    bool apEndpoint(const IPAddress &local, const IPAddress &peer) const;
     bool direct(const IPAddress &local, const IPAddress &peer) const;
     bool pending() const;
     bool connected() const;

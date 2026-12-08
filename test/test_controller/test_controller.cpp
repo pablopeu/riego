@@ -482,7 +482,9 @@ void factoryAccessBlocksOperationsAndHomeNeedsCookie() {
     check(Access::Authorized, true, true, false, false);
     check(Access::Login, false, true, false, false);
     check(Access::Authorized, false, true, true, false);
-    check(Access::Blocked, true, true, true, true);
+    check(Access::Pending, true, true, true, true);
+    check(Access::Pending, true, false, false, true);
+    check(Access::Blocked, false, false, false, false);
     TEST_ASSERT_FALSE(hasSession("riego_session=old", "rotated"));
     TEST_ASSERT_FALSE(hasSession("not_riego_session=rotated", "rotated"));
     TEST_ASSERT_FALSE(hasSession("riego_session=", ""));
