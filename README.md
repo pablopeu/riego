@@ -59,19 +59,17 @@ Tu programación queda guardada. La pila del reloj mantiene la hora mientras el 
 
 ## Construcción, firmware y pruebas
 
-### Componentes y circuito
+### Hardware R03
 
-ESP32 clásico de 38 pines, RTC DS3231 con pila, módulo de dos relés electromecánicos con alimentación y entradas de 3,3 V para las válvulas de 24 VCA, LED, pulsador de recuperación, alimentación regulada de 5 V y regulador de 3,3 V para el módulo de relés. El LED de GPIO 18 queda encendido cuando está activa la red propia.
+El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos COM y NO. Un puente rectificador y un XL4015 ajustado a 3,3 V alimentan el ESP32, el RTC y el módulo externo de relés. El proyecto reserva conectores para display I²C y encoder.
 
-![Plano general. El secundario de 24 VCA alimenta las válvulas y, por un puente y un step-down, la electrónica.](docs/img/circuito-general.svg)
+![Vista 3D del PCB R03 con el ESP32, el XL4015 y el RTC montados.](docs/img/PCB_R03_vista3D.png)
 
-Consultá las [referencias y conexiones para el PCB](docs/cableado.md#alimentación-y-referencias-para-el-pcb) para elegir el puente, el filtro y el módulo step-down.
+- [Proyecto KiCad R03, STEP, archivos para láser y reportes de verificación](docs/Riego_KiCad_R03_XL4015.zip)
+- [Plano general de alimentación y control](docs/img/circuito-general.svg)
+- [Cableado, conexiones de campo y pruebas de banco](docs/cableado.md)
 
-![Circuito de 24 VCA con fusible, dos relés con contactos COM y NO y el común de las válvulas.](docs/img/circuito-valvulas.svg)
-
-![Alimentación de 5 V, DS3231, módulo de relés, LED, pulsador y conexiones reservadas para display I²C y encoder.](docs/img/circuito-control.svg)
-
-Los esquemas parten del secundario aislado de 24 VCA. Consultá el [mapa de borneras, GPIO y pruebas de banco](docs/cableado.md). Un gabinete metálico puede reducir mucho el alcance de Wi-Fi. Probá la conexión con la tapa cerrada y acercate al equipo si la señal es débil.
+Verificá las medidas de los módulos y el margen de entrada del XL4015 antes de fabricar. Un gabinete metálico puede reducir el alcance Wi-Fi. Probá la conexión con la tapa cerrada.
 
 ### Compilación y carga inicial
 

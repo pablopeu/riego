@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="860" viewBox="0 0 1080 860" role="img" aria-labelledby="title desc">
   <title id="title">Alimentación y señales del ESP32</title>
-  <desc id="desc">La fuente regulada alimenta el ESP32 a 5 V. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan los dos relés electromecánicos con disparo HIGH a 3,3 V. Cada entrada tiene un pull-down a GND. Un regulador de 3,3 V alimenta el módulo de relés desde la fuente de 5 V. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4. Se prevén conectores opcionales para un display en el bus I²C y un encoder en GPIO 25, 26 y 27.</desc>
+  <desc id="desc">El XL4015 alimenta al ESP32 por su pin 3V3 a través del puente removible JUSB1. El DS3231 recibe 3,3 V y conecta a GPIO 21 y 22. Los GPIO 23 y 19 controlan los dos relés electromecánicos con disparo HIGH a 3,3 V. Cada entrada tiene un pull-down a GND. El XL4015 también alimenta el módulo de relés en una rama propia de 3,3 V. GPIO 18 controla el LED con resistencia en serie. Un pulsador normalmente abierto conecta GPIO 4 a GND para recuperar el acceso. El firmware habilita el pull-up interno de GPIO 4. Se prevén conectores opcionales para un display en el bus I²C y un encoder en GPIO 25, 26 y 27.</desc>
   <style>
     text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
     .title { font-size: 30px; font-weight: 700; }
@@ -13,15 +13,15 @@
   <text class="small" x="40" y="83">DevKit de 38 pines · Control en la hilera derecha y encoder en la izquierda, con el USB abajo</text>
 
   <rect fill="#fff" stroke="#9aaeb6" stroke-width="1.5" x="40" y="119" width="257" height="97" rx="10"/>
-  <text class="label" x="60" y="152">Fuente regulada</text>
-  <text class="small" x="60" y="176">Entrada CA desde A y B</text>
-  <text class="small" x="60" y="197">Con protección propia</text>
-  <text class="pin" x="268" y="157" text-anchor="end">+5 V</text>
+  <text class="label" x="60" y="152">XL4015</text>
+  <text class="small" x="60" y="176">Entrada desde el rectificador</text>
+  <text class="small" x="60" y="197">Ajustar a 3,3 V</text>
+  <text class="pin" x="268" y="157" text-anchor="end">3,3 V</text>
   <text class="pin" x="268" y="189" text-anchor="end">GND</text>
   <path fill="none" stroke="#9e4526" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M297 153H351M297 185H351"/>
   <rect x="351" y="119" width="689" height="97" rx="10" fill="#fbf4ef" stroke="#d4ae9e" stroke-width="1.5"/>
-  <text class="pin" x="373" y="158">+5 V</text>
-  <text class="small" x="455" y="158">A 5V/VIN del ESP32 y al regulador de 3,3 V del módulo de relés</text>
+  <text class="pin" x="373" y="158">3,3 V</text>
+  <text class="small" x="455" y="158">A 3V3 del ESP32 por JUSB1 · Rama propia para RTC y relés</text>
   <text class="pin" x="373" y="190">GND</text>
   <text class="small" x="455" y="190">Retorno común de fuente, ESP32, DS3231 y módulo de relés</text>
 
@@ -71,7 +71,7 @@
   <text class="pin" x="543.5" y="589" text-anchor="middle">Pulsador NA · Recuperación</text>
   <text class="pin" x="845" y="589">GND</text>
 
-  <text class="small" x="40" y="636">* Resistencias provisionales. VCC del módulo de relés a su regulador de 3,3 V. GND al retorno lógico.</text>
+  <text class="small" x="40" y="636">* Resistencias provisionales. VCC del módulo de relés al XL4015 a 3,3 V. GND al retorno lógico.</text>
   <text class="small" x="40" y="660">El común C de campo queda separado del GND lógico.</text>
 
   <text class="label" x="40" y="704">Conectores opcionales para una ampliación futura</text>

@@ -53,6 +53,6 @@
     <text class="small" x="838.5" y="247" text-anchor="middle">Solenoide de 24 VCA</text>
   </g>
 
-  <text class="small" x="40" y="450">A y B también alimentan la fuente regulada de 5 V por una derivación con protección propia.</text>
+  <text class="small" x="40" y="450">A y B también alimentan el rectificador y el XL4015. F1 protege la electrónica y F2 las válvulas.</text>
   <text class="small" x="40" y="474">Los bornes NC de ambos relés y MV del Rain Bird quedan libres.</text>
 </svg>

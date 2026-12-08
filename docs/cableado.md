@@ -1,120 +1,52 @@
-# Cableado y puesta en marcha
+# Cableado y puesta en marcha · R03
 
-El esquema empieza en el secundario aislado. Verificá la etiqueta, medí su tensión en CA en vacío y con carga, y confirmá la tensión y corriente de arranque de los dos solenoides antes de conectarlos. Identificá y etiquetá los tres conductores en sus bornes originales. El [manual adjunto](../Riego%20Manual%20Rain-Bird.pdf), sección XVI, páginas impresas 14–15, identifica el secundario de 24 VCA, el común `C`, las estaciones y `MV`.
+La entrada es el secundario aislado de **24 VCA** del Rain Bird. Identificá A, B, el común C y los dos conductores de estación antes de moverlos. El manual identifica las borneras en la sección XVI, páginas impresas 14–15. [Manual del Rain Bird E-Class](https://github.com/pablopeu/riego/blob/a54fec7/Riego%20Manual%20Rain-Bird.pdf)
 
-## Esquema de baja tensión
+[Descargar el proyecto KiCad R03 con STEP, archivos láser, lista de materiales y reportes](Riego_KiCad_R03_XL4015.zip).
 
-![Plano general del circuito, con rectificación de 24 VCA, filtro, step-down de 5 V y control de las dos válvulas.](img/circuito-general.svg)
+## Esquema general
 
-```text
-Secundario aislado (24 VCA nominales)
-  A ───┬──────────────────────────────────────── común de válvulas C
-       └─────────────────────────── ~ BR1
-  B ───┬─ F1 ──────────────┬─ COM1 → NO1 ──── conductor zona 1
-       │                   └─ COM2 → NO2 ──── conductor zona 2
-       └─ F2 ────────────────────── ~ BR1
+![Plano general R03, con rectificación de 24 VCA, XL4015 único a 3,3 V y control de dos válvulas.](img/circuito-general.svg)
 
-  BR1+ ── VRECT+ ──┬──────── VIN del step-down U1
-                   └─ C1 (+)
-  BR1− ── GND ─────┬──────── GND común de la electrónica
-                   └─ C1 (−)
+Los fusibles alimentan ramas distintas. **F1** protege la electrónica antes del puente de cuatro diodos **D1–D4**. **F2** protege la CA de las válvulas. El borne común de campo **C** va a **AC_A**, separado de GND de continua. El puente rectificador comparte el secundario y la delimitación de sectores en la placa es física.
 
-  U1 VOUT +5V ─────┬──────── JP1 ── 5V/VIN del ESP32
-                   └─ U2 (3,3 V) ── VCC del módulo de relés
-  ESP32 3V3 ──────────────── VCC RTC y pull-ups de SDA/SCL
-```
+## Alimentación
 
-`C` es el retorno de campo de ambos solenoides. Cableá `COM` y `NO` de cada relé en serie con su solenoide. Dejá `NC` libre para que las válvulas queden sin alimentación cuando las bobinas del módulo estén desenergizadas. Mantené el secundario y el común de campo separados del GND lógico.
+El único buck es un **XL4015 ajustado a 3,3 V**. Alimenta el pin **3V3** del DevKit a través de **JUSB1**, y al RTC y al módulo externo de relés por sus ramas. En servicio, colocá el puente de JUSB1. Para programar por USB, desconectá los 24 VCA y abrí JUSB1 antes de conectar el cable.
 
-| Cable o terminal original | Destino |
+| Ref. | Función |
 | --- | --- |
-| Primer borne `24 VAC` | Rama A del secundario. Conectar al común de campo y a un borne `~` de BR1. |
-| Segundo borne `24 VAC` | Rama B del secundario. Derivar mediante el fusible de válvulas a los bornes `COM1` y `COM2` del módulo y mediante F2 al otro borne `~` de BR1. |
-| `C` | Rama A. Confirmá por borne aunque el color coincida con el del manual. |
-| Estación `1` | Borne `NO1` del módulo. |
-| Estación `2` | Borne `NO2` del módulo. |
-| `MV` y estaciones restantes | Libres. |
+| D1–D4 | Puente con 1N5408. La banda marca el cátodo y corresponde al pad 1. |
+| C1 | 680 µF / 63 V, valor inicial de filtro. Positivo a VRECT y negativo a GND_RAW. |
+| C2 | 470 µF cerca de JREL1, en la rama del módulo de relés. |
+| C3, C4 | 100 µF y 100 nF cerca de la alimentación del DevKit. |
+| U2 | XL4015 sobre separadores aislantes. Cuatro pads de adaptación de 7 × 3,2 mm. Confirmá dónde caen los bornes reales antes de perforar o soldar los pines. |
+| U3 | RTC DS3231 sobre zócalo. Verificá orden de pines, orientación y acceso a la pila. |
 
-## Alimentación y referencias para el PCB
+**Antes de fabricar**, medí el pico de VRECT en vacío, durante el arranque y corte de una válvula, y con las tolerancias del transformador y de red consideradas. El XL4015 admite **36 VCC en operación** y **40 VCC de máximo absoluto**. El límite de un módulo puede ser menor por su capacitor o por otros componentes. Con 24 VCA nominales el pico ideal es 33,9 V antes de las caídas del puente. Con 30 VCA en el secundario llega a 42,4 V. Si el módulo no tiene margen, elegí un buck de 3,3 V con mayor rango de entrada y verificá sus conexiones. [Ficha XL4015](https://www.xlsemi.com/datasheet/XL4015-EN.pdf) · [Alimentación del ESP32-DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#power-supply-options)
 
-El PCB recibe únicamente el **secundario aislado de 24 VCA**. El puente rectifica la rama electrónica y C1 filtra la salida antes del step-down. Las válvulas conservan su rama de **24 VCA**, conmutada por `COM–NO`.
+Dimensioná F1 y F2 por la corriente de arranque de la válvula y los pulsos de carga de C1. Comprobá la tensión y el rizado a 3,3 V durante ráfagas Wi-Fi y conmutación de relés, y la capacidad de los contactos para la carga inductiva a 24 VCA. En TP1 medí VRECT respecto de **GND_RAW** en C1 negativo o IN− de U2. Usá **TP2 (GND)** para TP3 (3,3 V), TP4 (GPIO 23) y TP5 (GPIO 19).
 
-| Ref. | Función y criterio de dimensionamiento |
+## Bornes y conectores
+
+| Ref. | Pines en el orden del proyecto KiCad |
 | --- | --- |
-| J1, J2 | Bornes de entrada A/B y de campo C/1/2. Elegí paso y corriente según los cables y las válvulas. |
-| F1 | Fusible de la rama de válvulas. Dimensioná por la corriente de arranque de una bobina y la capacidad del cableado. |
-| F2 | Fusible de electrónica, antes del puente. Elegí la curva para que tolere el arranque de C1 y limite una falla en esa rama. |
-| BR1 | Puente rectificador de onda completa. Como punto de partida, **200 V de tensión inversa y 2 A nominales o más**. Verificá la corriente de pico de carga de C1 y la disipación con el encapsulado elegido. |
-| C1 | Electrolítico de **1000 µF / 80 V** como valor inicial. Positivo a `VRECT+`, negativo a `GND`. Confirmá el rizado, la corriente de rizado admisible y el tamaño real del capacitor. |
-| U1 | Módulo buck de **5 V fijos**. Tomá como referencia el **Pololu 5267**, con hasta 72 V CC de entrada en operación y 1,1 A continuos típicos a 48 V de entrada. Confirmá su corriente disponible a la tensión real y la temperatura del gabinete. Su pin EN queda libre para habilitarlo por defecto. [Ficha del módulo](https://www.pololu.com/product/5267) |
-| U2 | Regulador de **3,3 V** alimentado desde `+5V`, para la placa de relés. Dimensioná según el consumo medido del módulo y seguí la ficha de U2 para los capacitores de entrada y salida. Si usás un regulador lineal, revisá su disipación de `(5 − 3,3) × I` en vatios, con I en amperes. |
-| JP1 | Puente removible en la alimentación de 5 V del DevKit. Cerrado en servicio. Retiralo para aislar el pin 5V/VIN al programar por USB. |
-| U3, K1/K2 | Módulos del ESP32 y de relés. Medí el paso y la separación de las hileras del DevKit y la posición de los bornes o conectores del módulo real antes de asignar huellas. |
+| JAC1 | B, A del secundario aislado de 24 VCA. |
+| JFIELD1 | C, zona 1, zona 2. |
+| JCONTACT1 | NO1, NO2, COM. Llevá COM a ambos contactos COM del módulo y dejá NC libres. |
+| JREL1 | 3,3 V, GND, IN1 (GPIO 23), IN2 (GPIO 19). Seleccioná HIGH en los dos canales. |
+| JLED1 | Ánodo (GPIO 18 por 680 Ω), cátodo (GND). |
+| JSW1 | GPIO 4 y GND. Usá un pulsador normalmente abierto. |
+| U3, JLCD1 | SCL (GPIO 22), SDA (GPIO 21), 3,3 V y GND. |
+| JENC1 | 3,3 V, A (GPIO 25), B (GPIO 26), SW (GPIO 27), GND. |
 
-Con **24 VCA nominales**, el pico del secundario es de unos **34 V** antes de descontar la caída en el puente. Si el transformador entrega **30 VCA en vacío**, el pico ideal llega a **42,4 V**. Por eso el plano usa un buck con margen sobre los 40 V del LM2596 común. El capacitor carga en cada semiciclo. A 50 Hz el rizado se repite a 100 Hz y, como primera aproximación, `ΔV ≈ I / (100 × C)`, con la corriente media del lado rectificado en amperes y C en faradios. Dimensioná con la tensión medida a plena carga y en vacío, incluidos arranque y corte de las válvulas. [Guía de rectificación de Hammond](https://www.hammfg.com/pdf/5c007.pdf) · [Ficha del LM2596](https://www.ti.com/lit/ds/symlink/lm2596.pdf)
+JLCD1 y JENC1 son opcionales. Mantené los pull-ups de I²C a **3,3 V** y verificá la dirección del display frente al DS3231 en `0x68`. En el ZS-042, si usás una CR2032 y la placa tiene un circuito de carga, abrilo retirando su diodo o resistencia en serie. Confirmá que quedó interrumpido antes de insertar la pila. [Circuito del ZS-042](https://dctrl.fi-b.unam.mx/~salva/Curso_AIDA_TIVA%20enero%202022/Docs_CIBM_SEIC/Info_RTR_DS3231/Diagrama%20y%20foto%20de%20%20Modulo%20ZS-042.pdf)
 
-### Redes de alimentación y colocación
+## PCB y láser
 
-| Red | Puntos que conecta |
-| --- | --- |
-| `AC_A` | J1 A, J2 C y un borne `~` de BR1. |
-| `AC_B` | J1 B y las entradas de F1 y F2. |
-| `AC_VALV`, `AC_RECT` | F1 a ambos `COM`. F2 al otro borne `~` de BR1. |
-| `ZONA_1`, `ZONA_2` | `NO1` a J2/1 y `NO2` a J2/2, respectivamente. |
-| `VRECT+` | BR1 positivo, C1 positivo y U1 VIN. |
-| `GND` | BR1 negativo, C1 negativo y todos los retornos de CC. El común C queda en `AC_A`. |
-| `+5V` | U1 VOUT, entrada de U2 y entrada de JP1. |
-| `+5V_ESP` | Salida de JP1 y pin 5V/VIN del ESP32. |
-| `+3V3_REL` | U2 OUT y VCC del módulo de relés. |
-| `+3V3_LOG` | 3V3 del ESP32, RTC, bus I²C y conectores opcionales de lógica. |
+En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva cuatro puentes aislados por arriba. Los DXF están en milímetros, a escala 1:1, con origen común y orientados desde la cara del cobre. `Laser/00_Trabajo_laser.dxf` reúne aislamiento, taladros agrupados por diámetro y perímetro. El SVG de aislamiento usa relleno par/impar para conservar los huecos internos.
 
-- Ubicá BR1, C1 y U1 juntos. Mantené corto el lazo de carga del puente y el de entrada del buck. Si U1 va unido por cables, verificá en su ficha el capacitor de entrada local y medí los picos en VIN. [Notas de conexión de Pololu](https://www.pololu.com/product/5267)
-- Llevá el retorno de U2 cerca del regulador de 5 V, de modo que la corriente de las bobinas no atraviese la referencia del RTC. Mantené los bornes y recorridos de CA apartados de I²C y del encoder. Dejá puntos de prueba en `VRECT+`, `+5V`, `+3V3_REL` y `GND`.
-- Ubicá la antena del ESP32 al borde de la placa o sobresaliendo de ella. Si queda dentro del PCB, reservá la zona libre de cobre, pistas y componentes que indica Espressif. [Guía de disposición del ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/pcb-layout-design.html)
-- Antes de conectar el DevKit, medí **5 V** en U1 y **3,3 V** en U2 con una carga de prueba. Después probá con el ESP32 y las válvulas y comprobá que ninguna alimentación caiga fuera de rango cuando conmute un relé. Para programar por USB, desconectá los 24 VCA, comprobá que se descargó la salida de U1 y retirale el puente a JP1. [Alimentación del ESP32-DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#power-supply-options)
-
-## ESP32, RTC y control de los relés
-
-Las señales de uso actual quedan en la hilera derecha del ESP32 de 38 pines, visto de frente con el USB abajo. Los pines reservados para el encoder quedan en la izquierda. Guiate por los números GPIO impresos en tu placa. [Pinout del ESP32-DevKitC V4](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#pin-layout)
-
-| ESP32 clásico | Conexión |
-| --- | --- |
-| GPIO 21 | SDA del DS3231. |
-| GPIO 22 | SCL del DS3231. |
-| GPIO 23 | Entrada `IN1` del relé de la zona 1, activa en alto a 3,3 V. |
-| GPIO 19 | Entrada `IN2` del relé de la zona 2, activa en alto a 3,3 V. |
-| GPIO 18 | Ánodo del LED Wi-Fi a través de una resistencia de 330–1 kΩ provisional. Cátodo a GND lógico. |
-| GPIO 4 | Pulsador de recuperación normalmente abierto entre GPIO 4 y GND lógico. |
-| GND | GND del módulo de relés, unido al GND lógico. |
-| 3V3, GND | VCC y GND del DS3231. Medí ambos pull-ups I²C a 3,3 V, incluidos los del módulo. Usá una pila compatible con él. |
-| 5V/VIN, GND | Fuente de 5 V regulados según el modelo de DevKit. En banco usá una sola fuente de alimentación para el ESP32 o verificá que tu placa aísle USB de VIN. |
-
-El módulo optoacoplado elegido especifica alimentación y disparo a 3,3 V. Poné el selector de ambos canales en **HIGH** y alimentá el módulo con 3,3 V regulados desde la fuente de 5 V. Compartí GND con el ESP32 y mantené las dos salidas de 3,3 V separadas si usás un regulador aparte para el módulo. Dimensioná ese regulador para las bobinas y el circuito del módulo. Confirmá en banco el nivel de disparo y la corriente de entrada con la placa recibida. [Ficha del módulo elegido](https://www.mercadolibre.com.ar/modulo-relay-rele-2-canales-optoacoplado-33v-high-y-low-ht/up/MLAU225339556)
-
-Colocá un pull-down externo de **10 kΩ provisional** entre cada señal y GND lógico para mantener la entrada baja cuando el GPIO esté en alta impedancia. Verificá que los dos relés permanezcan inactivos durante arranque, reset y caída de alimentación. Si la placa llega a activar un relé en alguna de esas condiciones, corregí la etapa de control antes de conectar las válvulas. [Guía de hardware ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/schematic-checklist.html) · [Hoja de datos DS3231](https://www.analog.com/media/en/technical-documentation/data-sheets/ds3231.pdf)
-
-El firmware habilita el pull-up interno de GPIO 4. Conectá un pulsador normalmente abierto entre GPIO 4 y GND lógico. En reposo la entrada queda en alto y al pulsar pasa a bajo. Para ese pulsador alcanza con la resistencia interna. Mantenelo pulsado cinco segundos para restaurar el acceso de fábrica y olvidar el router. La programación y el ciclo en curso se conservan.
-
-## Conectores para una ampliación futura
-
-Podés dejar dos conectores sin montar. El firmware actual usa el bus I²C para el reloj y deja libres los tres GPIO del encoder.
-
-| Conector | Pin del periférico | Conexión |
-| --- | --- | --- |
-| Display I²C | VCC, GND | 3V3 lógico y GND. Elegí un módulo que funcione a 3,3 V. |
-| Display I²C | SDA, SCL | GPIO 21 y 22 respectivamente, en paralelo con el DS3231. |
-| Encoder mecánico | A (CLK), B (DT) | GPIO 25 y GPIO 26 respectivamente. |
-| Encoder mecánico | SW | GPIO 27, si el encoder tiene pulsador. |
-| Encoder mecánico | Común, GND | GND lógico. Si es un módulo con VCC para sus pull-ups, conectalo a 3V3 lógico. |
-
-El DS3231 usa la dirección `0x68`. Elegí un display con dirección distinta de las ya presentes y verificá que los pull-ups de SDA y SCL queden a 3,3 V. Si ambos módulos traen pull-ups, contá su resistencia equivalente en paralelo al verificar el bus. Para un encoder de contactos secos, la futura implementación puede habilitar los pull-ups internos en A, B y SW. El pulsador de recuperación conserva su GPIO 4. [Pinout del ESP32-DevKitC V4](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#pin-layout)
-
-## Fuente y componentes
-
-- ESP32 clásico de 38 pines, DS3231 con pila, módulo de dos relés electromecánicos a 3,3 V, regulador para el módulo, LED, resistencias y un pulsador normalmente abierto.
-- Transformador existente si tiene margen, puente rectificador, capacitor de filtro y módulo buck de 5 V, fusibles, borneras y supresores bidireccionales. Los valores y referencias son provisionales hasta identificar transformador, bobinas y relés.
-- Confirmá el margen del transformador midiendo la corriente RMS total del secundario y la caída de tensión al arrancar una válvula con la electrónica encendida. La corriente de entrada del puente tiene pulsos de carga y requiere verificar el margen en VA del transformador.
-- Confirmá la capacidad de los contactos `COM` y `NO` para la carga inductiva real a 24 VCA, incluida la corriente de arranque del solenoide. La corriente máxima de la publicación por sí sola no especifica esa capacidad. Elegí la supresión bidireccional (MOV, TVS o red RC para CA) según las fichas del relé y del solenoide.
+Presentá sobre una impresión 1:1 el DevKit, el XL4015, el RTC, C1 y los portafusibles antes de preparar el cobre. Marcá los agujeros de montaje del XL4015 sobre el módulo real. Respetá la zona de antena indicada y retirale todo el cobre. Las referencias RV1/RV2 reservan supresión bidireccional para 24 VCA. Elegí el componente con la ficha del solenoide y confirmá su huella antes de poblarlo.
 
 ## Pruebas de banco
 
