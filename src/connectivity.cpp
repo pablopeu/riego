@@ -163,7 +163,7 @@ const char *Connectivity::routerState() const {
 }
 
 bool Connectivity::apEndpoint(const IPAddress &local, const IPAddress &peer) const {
-    return local == ApAddress && (uint32_t(peer) & uint32_t(Mask)) == uint32_t(ApAddress);
+    return local == ApAddress && sameSubnet(uint32_t(peer), uint32_t(ApAddress), uint32_t(Mask));
 }
 
 bool Connectivity::direct(const IPAddress &local, const IPAddress &peer) const {

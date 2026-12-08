@@ -1,5 +1,9 @@
 #include "access.h"
 
+bool sameSubnet(uint32_t first, uint32_t second, uint32_t mask) {
+    return (first & mask) == (second & mask);
+}
+
 bool validSsid(std::string_view value) {
     if (value.empty() || value.size() > 32) return false;
     for (unsigned char byte : value) {

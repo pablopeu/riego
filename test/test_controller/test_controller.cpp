@@ -472,6 +472,16 @@ void persistedProgramUsesSchemaAndFirmwareIdentity() {
     TEST_ASSERT_FALSE(decodeProgram(&saved, sizeof(saved), false, 44, schedule, resume));
 }
 
+void apPeerAndControllerShareTheSameSubnet() {
+    // IPAddress de ESP32 guarda el primer octeto en el byte menos significativo.
+    constexpr uint32_t ap = 0x0104A8C0; // 192.168.4.1
+    constexpr uint32_t mask = 0x00FFFFFF;
+    TEST_ASSERT_TRUE(sameSubnet(0x0204A8C0, ap, mask)); // 192.168.4.2
+    TEST_ASSERT_TRUE(sameSubnet(0xE604A8C0, ap, mask)); // 192.168.4.230
+    TEST_ASSERT_FALSE(sameSubnet(0x0205A8C0, ap, mask)); // 192.168.5.2
+    TEST_ASSERT_FALSE(sameSubnet(0x8244A8C0, ap, mask)); // 192.168.68.130
+}
+
 void factoryAccessBlocksOperationsAndHomeNeedsCookie() {
     const auto check = [](Access expected, bool direct, bool personal, bool session, bool pending) {
         TEST_ASSERT_EQUAL(static_cast<int>(expected), static_cast<int>(accessLevel(direct, personal, session, pending)));
@@ -601,6 +611,7 @@ int main() {
     RUN_TEST(manualUsesSavedDurationAndRejectsInvalidParameters);
     RUN_TEST(programMigrationDoesNotResumeOldFirmware);
     RUN_TEST(persistedProgramUsesSchemaAndFirmwareIdentity);
+    RUN_TEST(apPeerAndControllerShareTheSameSubnet);
     RUN_TEST(factoryAccessBlocksOperationsAndHomeNeedsCookie);
     RUN_TEST(externalMutationsAndMalformedNumbersAreRejected);
     RUN_TEST(recoveryButtonOnlyTriggersOncePerLongPress);

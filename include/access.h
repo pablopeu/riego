@@ -10,6 +10,7 @@ constexpr char AdminCookie[] = "riego_session";
 
 enum class Access { Setup, Login, Authorized, Pending, Blocked };
 
+bool sameSubnet(uint32_t first, uint32_t second, uint32_t mask);
 bool validSsid(std::string_view value);
 bool validPassword(std::string_view value, bool allowEmpty);
 bool validPersonalPassword(std::string_view value);
