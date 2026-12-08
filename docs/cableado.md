@@ -4,30 +4,74 @@ El esquema empieza en el secundario aislado. Verificá la etiqueta, medí su ten
 
 ## Esquema de baja tensión
 
+![Plano general del circuito, con rectificación de 24 VCA, filtro, step-down de 5 V y control de las dos válvulas.](img/circuito-general.svg)
+
 ```text
 Secundario aislado (24 VCA nominales)
   A ───┬──────────────────────────────────────── común de válvulas C
-       └─────────────────────────── ~ etapa 5 V CC
-  B ───┬─ fusible válvulas ─┬─ COM1 → NO1 ──── conductor zona 1
+       └─────────────────────────── ~ BR1
+  B ───┬─ F1 ──────────────┬─ COM1 → NO1 ──── conductor zona 1
        │                   └─ COM2 → NO2 ──── conductor zona 2
-       └─ protección electrónica ── ~ etapa 5 V CC
+       └─ F2 ────────────────────── ~ BR1
 
-  Etapa regulada 5 V ──┬─────────── 5V/VIN ESP32
-                       └─ regulador 3,3 V ── VCC del módulo de relés
-  Retorno de 5 V ─────────────────── GND lógico (ESP32, RTC y módulo de relés)
-  ESP32 3V3 ──────────────────────── VCC RTC y pull-ups de SDA/SCL
+  BR1+ ── VRECT+ ──┬──────── VIN del step-down U1
+                   └─ C1 (+)
+  BR1− ── GND ─────┬──────── GND común de la electrónica
+                   └─ C1 (−)
+
+  U1 VOUT +5V ─────┬──────── JP1 ── 5V/VIN del ESP32
+                   └─ U2 (3,3 V) ── VCC del módulo de relés
+  ESP32 3V3 ──────────────── VCC RTC y pull-ups de SDA/SCL
 ```
 
 `C` es el retorno de campo de ambos solenoides. Cableá `COM` y `NO` de cada relé en serie con su solenoide. Dejá `NC` libre para que las válvulas queden sin alimentación cuando las bobinas del módulo estén desenergizadas. Mantené el secundario y el común de campo separados del GND lógico.
 
 | Cable o terminal original | Destino |
 | --- | --- |
-| Primer borne `24 VAC` | Rama A del secundario. Conectar al común de campo y a una entrada CA de la fuente de 5 V. |
-| Segundo borne `24 VAC` | Rama B del secundario. Derivar mediante el fusible de válvulas a los bornes `COM1` y `COM2` del módulo y mediante la protección de electrónica a la otra entrada CA de la fuente. |
+| Primer borne `24 VAC` | Rama A del secundario. Conectar al común de campo y a un borne `~` de BR1. |
+| Segundo borne `24 VAC` | Rama B del secundario. Derivar mediante el fusible de válvulas a los bornes `COM1` y `COM2` del módulo y mediante F2 al otro borne `~` de BR1. |
 | `C` | Rama A. Confirmá por borne aunque el color coincida con el del manual. |
 | Estación `1` | Borne `NO1` del módulo. |
 | Estación `2` | Borne `NO2` del módulo. |
 | `MV` y estaciones restantes | Libres. |
+
+## Alimentación y referencias para el PCB
+
+El PCB recibe únicamente el **secundario aislado de 24 VCA**. El puente rectifica la rama electrónica y C1 filtra la salida antes del step-down. Las válvulas conservan su rama de **24 VCA**, conmutada por `COM–NO`.
+
+| Ref. | Función y criterio de dimensionamiento |
+| --- | --- |
+| J1, J2 | Bornes de entrada A/B y de campo C/1/2. Elegí paso y corriente según los cables y las válvulas. |
+| F1 | Fusible de la rama de válvulas. Dimensioná por la corriente de arranque de una bobina y la capacidad del cableado. |
+| F2 | Fusible de electrónica, antes del puente. Elegí la curva para que tolere el arranque de C1 y limite una falla en esa rama. |
+| BR1 | Puente rectificador de onda completa. Como punto de partida, **200 V de tensión inversa y 2 A nominales o más**. Verificá la corriente de pico de carga de C1 y la disipación con el encapsulado elegido. |
+| C1 | Electrolítico de **1000 µF / 80 V** como valor inicial. Positivo a `VRECT+`, negativo a `GND`. Confirmá el rizado, la corriente de rizado admisible y el tamaño real del capacitor. |
+| U1 | Módulo buck de **5 V fijos**. Tomá como referencia el **Pololu 5267**, con hasta 72 V CC de entrada en operación y 1,1 A continuos típicos a 48 V de entrada. Confirmá su corriente disponible a la tensión real y la temperatura del gabinete. Su pin EN queda libre para habilitarlo por defecto. [Ficha del módulo](https://www.pololu.com/product/5267) |
+| U2 | Regulador de **3,3 V** alimentado desde `+5V`, para la placa de relés. Dimensioná según el consumo medido del módulo y seguí la ficha de U2 para los capacitores de entrada y salida. Si usás un regulador lineal, revisá su disipación de `(5 − 3,3) × I` en vatios, con I en amperes. |
+| JP1 | Puente removible en la alimentación de 5 V del DevKit. Cerrado en servicio. Retiralo para aislar el pin 5V/VIN al programar por USB. |
+| U3, K1/K2 | Módulos del ESP32 y de relés. Medí el paso y la separación de las hileras del DevKit y la posición de los bornes o conectores del módulo real antes de asignar huellas. |
+
+Con **24 VCA nominales**, el pico del secundario es de unos **34 V** antes de descontar la caída en el puente. Si el transformador entrega **30 VCA en vacío**, el pico ideal llega a **42,4 V**. Por eso el plano usa un buck con margen sobre los 40 V del LM2596 común. El capacitor carga en cada semiciclo. A 50 Hz el rizado se repite a 100 Hz y, como primera aproximación, `ΔV ≈ I / (100 × C)`, con la corriente media del lado rectificado en amperes y C en faradios. Dimensioná con la tensión medida a plena carga y en vacío, incluidos arranque y corte de las válvulas. [Guía de rectificación de Hammond](https://www.hammfg.com/pdf/5c007.pdf) · [Ficha del LM2596](https://www.ti.com/lit/ds/symlink/lm2596.pdf)
+
+### Redes de alimentación y colocación
+
+| Red | Puntos que conecta |
+| --- | --- |
+| `AC_A` | J1 A, J2 C y un borne `~` de BR1. |
+| `AC_B` | J1 B y las entradas de F1 y F2. |
+| `AC_VALV`, `AC_RECT` | F1 a ambos `COM`. F2 al otro borne `~` de BR1. |
+| `ZONA_1`, `ZONA_2` | `NO1` a J2/1 y `NO2` a J2/2, respectivamente. |
+| `VRECT+` | BR1 positivo, C1 positivo y U1 VIN. |
+| `GND` | BR1 negativo, C1 negativo y todos los retornos de CC. El común C queda en `AC_A`. |
+| `+5V` | U1 VOUT, entrada de U2 y entrada de JP1. |
+| `+5V_ESP` | Salida de JP1 y pin 5V/VIN del ESP32. |
+| `+3V3_REL` | U2 OUT y VCC del módulo de relés. |
+| `+3V3_LOG` | 3V3 del ESP32, RTC, bus I²C y conectores opcionales de lógica. |
+
+- Ubicá BR1, C1 y U1 juntos. Mantené corto el lazo de carga del puente y el de entrada del buck. Si U1 va unido por cables, verificá en su ficha el capacitor de entrada local y medí los picos en VIN. [Notas de conexión de Pololu](https://www.pololu.com/product/5267)
+- Llevá el retorno de U2 cerca del regulador de 5 V, de modo que la corriente de las bobinas no atraviese la referencia del RTC. Mantené los bornes y recorridos de CA apartados de I²C y del encoder. Dejá puntos de prueba en `VRECT+`, `+5V`, `+3V3_REL` y `GND`.
+- Ubicá la antena del ESP32 al borde de la placa o sobresaliendo de ella. Si queda dentro del PCB, reservá la zona libre de cobre, pistas y componentes que indica Espressif. [Guía de disposición del ESP32](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32/pcb-layout-design.html)
+- Antes de conectar el DevKit, medí **5 V** en U1 y **3,3 V** en U2 con una carga de prueba. Después probá con el ESP32 y las válvulas y comprobá que ninguna alimentación caiga fuera de rango cuando conmute un relé. Para programar por USB, desconectá los 24 VCA, comprobá que se descargó la salida de U1 y retirale el puente a JP1. [Alimentación del ESP32-DevKitC](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32/esp32-devkitc/user_guide.html#power-supply-options)
 
 ## ESP32, RTC y control de los relés
 
@@ -68,8 +112,8 @@ El DS3231 usa la dirección `0x68`. Elegí un display con dirección distinta de
 ## Fuente y componentes
 
 - ESP32 clásico de 38 pines, DS3231 con pila, módulo de dos relés electromecánicos a 3,3 V, regulador para el módulo, LED, resistencias y un pulsador normalmente abierto.
-- Transformador existente si tiene margen, fuente de 5 V apta para entrada de 24 VCA o puente, filtro y buck, fusibles, borneras y supresores bidireccionales. Los valores y referencias son provisionales hasta identificar transformador, bobinas y relés.
-- Como referencia, 24 VCA nominales alcanzan unos 34 V de pico antes del puente. Dimensioná puente, capacitor y buck para el pico máximo medido en vacío más tolerancia y transitorios. Comprobá que el filtrado mantenga la entrada del buck en rango bajo carga y que el puente y el fusible toleren la irrupción del capacitor. Medí la corriente RMS de entrada de la fuente de 5 V y sumale la corriente de arranque de una válvula según su ficha. Usá la VA del secundario y confirmá su margen y la caída de tensión durante el arranque real. Elegí fusibles para proteger cable y fuente según la corriente medida y sus curvas.
+- Transformador existente si tiene margen, puente rectificador, capacitor de filtro y módulo buck de 5 V, fusibles, borneras y supresores bidireccionales. Los valores y referencias son provisionales hasta identificar transformador, bobinas y relés.
+- Confirmá el margen del transformador midiendo la corriente RMS total del secundario y la caída de tensión al arrancar una válvula con la electrónica encendida. La corriente de entrada del puente tiene pulsos de carga y requiere verificar el margen en VA del transformador.
 - Confirmá la capacidad de los contactos `COM` y `NO` para la carga inductiva real a 24 VCA, incluida la corriente de arranque del solenoide. La corriente máxima de la publicación por sí sola no especifica esa capacidad. Elegí la supresión bidireccional (MOV, TVS o red RC para CA) según las fichas del relé y del solenoide.
 
 ## Pruebas de banco

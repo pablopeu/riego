@@ -63,6 +63,10 @@ Tu programación queda guardada. La pila del reloj mantiene la hora mientras el 
 
 ESP32 clásico de 38 pines, RTC DS3231 con pila, módulo de dos relés electromecánicos con alimentación y entradas de 3,3 V para las válvulas de 24 VCA, LED, pulsador de recuperación, alimentación regulada de 5 V y regulador de 3,3 V para el módulo de relés. El LED de GPIO 18 queda encendido cuando está activa la red propia.
 
+![Plano general. El secundario de 24 VCA alimenta las válvulas y, por un puente y un step-down, la electrónica.](docs/img/circuito-general.svg)
+
+Consultá las [referencias y conexiones para el PCB](docs/cableado.md#alimentación-y-referencias-para-el-pcb) para elegir el puente, el filtro y el módulo step-down.
+
 ![Circuito de 24 VCA con fusible, dos relés con contactos COM y NO y el común de las válvulas.](docs/img/circuito-valvulas.svg)
 
 ![Alimentación de 5 V, DS3231, módulo de relés, LED, pulsador y conexiones reservadas para display I²C y encoder.](docs/img/circuito-control.svg)

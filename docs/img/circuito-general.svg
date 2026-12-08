@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="1050" viewBox="0 0 1220 1050" role="img" aria-labelledby="title desc">
+  <title id="title">Riego · Plano general de alimentación y control</title>
+  <desc id="desc">Desde el secundario aislado de 24 VCA, la rama de válvulas pasa por F1 y los contactos normalmente abiertos de los relés. La rama electrónica pasa por F2, el puente BR1 y el capacitor C1. El módulo U1 baja la continua filtrada a 5 V para el ESP32 y U2 genera 3,3 V para los relés. Se indican señales, conectores y retornos.</desc>
+  <style>
+    text { font-family: "DejaVu Sans", sans-serif; fill: #172c39; }
+    .title { font-size: 32px; font-weight: 700; }
+    .section { font-size: 20px; font-weight: 700; }
+    .label { font-size: 16px; font-weight: 700; }
+    .small { font-size: 14px; fill: #354e5c; }
+    .net { font: 700 14px "DejaVu Sans Mono", monospace; }
+    .panel { fill: #fff; stroke: #c6d4d8; stroke-width: 1.5; }
+    .part { fill: #f3f7f7; stroke: #9aaeb6; stroke-width: 1.5; }
+    .optional { stroke-dasharray: 6 4; }
+    .ac, .dc, .ground, .signal, .symbol { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .ac { stroke: #9e4526; }
+    .dc { stroke: #076d62; }
+    .ground { stroke: #475e6b; }
+    .signal { stroke: #38598c; }
+    .symbol { stroke: #172c39; }
+    .ac-dot { fill: #9e4526; }
+    .dc-dot { fill: #076d62; }
+    .ground-dot { fill: #475e6b; }
+  </style>
+  <rect width="1220" height="1050" rx="18" fill="#edf3f4"/>
+  <text class="title" x="34" y="48">Riego · Plano general de alimentación y control</text>
+  <text class="small" x="34" y="76">ESP32 clásico de 38 pines · 24 VCA desde el secundario aislado · Referencias para el PCB</text>
+
+  <rect class="panel" x="30" y="100" width="1160" height="225" rx="12"/>
+  <text class="section" x="54" y="132">Entrada de CA y bornes de campo</text>
+
+  <rect class="part" x="54" y="155" width="132" height="104" rx="8"/>
+  <text class="label" x="69" y="181">J1 · 24 VCA</text>
+  <text class="net" x="168" y="210" text-anchor="end">A</text>
+  <text class="net" x="168" y="244" text-anchor="end">B</text>
+  <path class="ac" d="M186 205H1097M186 239H286M358 239H460V287H535M460 239H535"/>
+  <rect class="part" x="286" y="227" width="72" height="24" rx="4"/>
+  <text class="net" x="322" y="244" text-anchor="middle">F1</text>
+  <text class="small" x="322" y="273" text-anchor="middle">Válvulas</text>
+  <circle class="ac-dot" cx="460" cy="239" r="4"/>
+  <text class="net" x="404" y="195" text-anchor="middle">AC_A</text>
+  <text class="net" x="233" y="268" text-anchor="middle">AC_B</text>
+  <text class="net" x="421" y="268" text-anchor="middle">AC_VALV</text>
+
+  <path class="ac" d="M535 239H571M647 239H1097M535 287H571M647 287H1097"/>
+  <path class="symbol" d="M571 239L630 227M571 287L630 275"/>
+  <circle class="symbol" cx="571" cy="239" r="3"/>
+  <circle class="symbol" cx="647" cy="239" r="3"/>
+  <circle class="symbol" cx="571" cy="287" r="3"/>
+  <circle class="symbol" cx="647" cy="287" r="3"/>
+  <text class="small" x="541" y="225">COM1</text>
+  <text class="small" x="650" y="225">NO1</text>
+  <text class="small" x="541" y="273">COM2</text>
+  <text class="small" x="650" y="273">NO2</text>
+  <text class="net" x="795" y="229">ZONA_1</text>
+  <text class="net" x="795" y="277">ZONA_2</text>
+  <text class="small" x="795" y="195">Común de las dos válvulas</text>
+  <rect class="part" x="1097" y="155" width="69" height="147" rx="8"/>
+  <text class="label" x="1132" y="181" text-anchor="middle">J2</text>
+  <text class="net" x="1120" y="210">C</text>
+  <text class="net" x="1120" y="244">1</text>
+  <text class="net" x="1120" y="292">2</text>
+  <text class="small" x="54" y="304">COM1/NO1 y COM2/NO2 pertenecen al módulo de relés. Los bornes NC quedan libres.</text>
+
+  <rect class="panel" x="30" y="340" width="1160" height="303" rx="12"/>
+  <text class="section" x="54" y="373">Rectificador, filtro y reguladores</text>
+
+  <text class="net" x="55" y="438">AC_A</text>
+  <text class="net" x="55" y="521">AC_B</text>
+  <path class="ac" d="M112 433H272M112 516H150M214 516H272"/>
+  <rect class="part" x="150" y="504" width="64" height="24" rx="4"/>
+  <text class="net" x="182" y="521" text-anchor="middle">F2</text>
+  <text class="net" x="240" y="545" text-anchor="middle">AC_RECT</text>
+
+  <rect class="part" x="272" y="403" width="138" height="143" rx="8"/>
+  <text class="label" x="341" y="461" text-anchor="middle">BR1</text>
+  <text class="small" x="341" y="484" text-anchor="middle">Puente de diodos</text>
+  <text class="net" x="285" y="438">~</text>
+  <text class="net" x="285" y="521">~</text>
+  <text class="net" x="386" y="438">+</text>
+  <text class="net" x="386" y="521">−</text>
+  <path class="dc" d="M410 433H597M485 433V470"/>
+  <path class="ground" d="M410 516H597M485 486V516"/>
+  <path class="symbol" d="M467 470H503M467 486Q485 481 503 486"/>
+  <text class="net" x="496" y="461">+</text>
+  <text class="small" x="510" y="478">C1</text>
+  <text class="small" x="510" y="501">1000 µF*</text>
+  <text class="net" x="466" y="419">VRECT+</text>
+  <text class="net" x="466" y="538">GND</text>
+  <circle class="dc-dot" cx="485" cy="433" r="4"/>
+  <circle class="ground-dot" cx="485" cy="516" r="4"/>
+
+  <rect class="part" x="597" y="403" width="190" height="143" rx="8"/>
+  <text class="label" x="692" y="461" text-anchor="middle">U1 · Step-down</text>
+  <text class="small" x="692" y="484" text-anchor="middle">Salida fija de 5 V</text>
+  <text class="net" x="610" y="438">VIN</text>
+  <text class="net" x="610" y="521">GND</text>
+  <text class="net" x="773" y="438" text-anchor="end">VOUT</text>
+  <path class="dc" d="M787 433H923M981 433H1136M850 433V498H903M1090 498H1136"/>
+  <circle class="dc-dot" cx="850" cy="433" r="4"/>
+  <text class="net" x="817" y="420">+5V</text>
+  <rect class="part" x="923" y="421" width="58" height="24" rx="4"/>
+  <text class="net" x="952" y="438" text-anchor="middle">JP1</text>
+  <text class="label" x="1000" y="419">5V/VIN ESP32</text>
+  <text class="net" x="1000" y="454">+5V_ESP</text>
+
+  <rect class="part" x="903" y="467" width="187" height="77" rx="8"/>
+  <text class="label" x="997" y="488" text-anchor="middle">U2 · Regulador</text>
+  <text class="net" x="915" y="514">IN</text>
+  <text class="net" x="1078" y="514" text-anchor="end">OUT</text>
+  <text class="net" x="997" y="537" text-anchor="middle">GND</text>
+  <text class="net" x="1165" y="519" text-anchor="end">+3V3_REL</text>
+  <path class="ground" d="M551 516V565H997V544"/>
+  <circle class="ground-dot" cx="551" cy="516" r="4"/>
+  <text class="small" x="54" y="599">* C1 de 80 V como punto de partida. El pico de 24 VCA nominales es 34 V antes de descontar las caídas del puente.</text>
+  <text class="small" x="54" y="623">GND es el negativo del puente. El común C de campo pertenece a AC_A.</text>
+
+  <rect class="panel" x="30" y="658" width="1160" height="360" rx="12"/>
+  <text class="section" x="54" y="691">Control y periféricos</text>
+
+  <rect class="part" x="54" y="713" width="259" height="271" rx="8"/>
+  <text class="label" x="74" y="744">U3 · ESP32 DevKit</text>
+  <text class="small" x="74" y="769">5V/VIN → +5V_ESP · GND → GND</text>
+  <text class="small" x="74" y="794">3V3 → +3V3_LOG</text>
+  <text class="net" x="296" y="827" text-anchor="end">GPIO 23</text>
+  <text class="net" x="296" y="860" text-anchor="end">GPIO 19</text>
+  <text class="net" x="296" y="913" text-anchor="end">GPIO 18</text>
+  <text class="net" x="296" y="957" text-anchor="end">GPIO 4</text>
+
+  <path class="signal" d="M313 822H541M313 855H541M313 908H384M313 952H384"/>
+  <rect class="part" x="541" y="754" width="185" height="123" rx="8"/>
+  <text class="label" x="557" y="780">K1/K2 · HIGH</text>
+  <text class="small" x="557" y="802">VCC → +3V3_REL</text>
+  <text class="net" x="557" y="827">IN1</text>
+  <text class="net" x="557" y="860">IN2</text>
+  <text class="net" x="710" y="860" text-anchor="end">GND</text>
+  <text class="small" x="329" y="807">R1 y R2</text>
+  <text class="small" x="329" y="877">10 kΩ a GND por entrada</text>
+
+  <rect class="part" x="384" y="891" width="342" height="34" rx="6"/>
+  <text class="small" x="403" y="913">R3 (330 Ω–1 kΩ) → LED → GND</text>
+  <rect class="part" x="384" y="935" width="342" height="34" rx="6"/>
+  <text class="small" x="403" y="957">SW1 · Recuperación → GND</text>
+
+  <rect class="part" x="757" y="713" width="409" height="82" rx="8"/>
+  <text class="label" x="776" y="741">J3 · RTC DS3231</text>
+  <text class="small" x="776" y="765">SDA → GPIO 21 · SCL → GPIO 22</text>
+  <text class="small" x="776" y="785">VCC → +3V3_LOG · GND → GND</text>
+
+  <rect class="part optional" x="757" y="805" width="409" height="77" rx="8"/>
+  <text class="label" x="776" y="832">J4 · Display I²C opcional</text>
+  <text class="small" x="776" y="858">Mismo SDA, SCL, +3V3_LOG y GND que J3</text>
+
+  <rect class="part optional" x="757" y="892" width="409" height="92" rx="8"/>
+  <text class="label" x="776" y="921">J5 · Encoder opcional</text>
+  <text class="small" x="776" y="946">A → GPIO 25 · B → GPIO 26 · SW → GPIO 27</text>
+  <text class="small" x="776" y="970">Común → GND · VCC (si existe) → +3V3_LOG</text>
+</svg>
