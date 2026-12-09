@@ -49,6 +49,8 @@ Para verificar JRAIN1 con la placa sin alimentación y el ESP32 retirado, medí 
 
 ## PCB y láser
 
+La [guía de generación de archivos para láser](flujo-laser-pcb.md) explica cómo regenerar los SVG y DXF desde KiCad y cómo adaptar el flujo a otra placa.
+
 En el ZIP, abrí `Riego_R03.kicad_pro`. La placa mide **149,86 × 86,36 mm**, tiene cobre funcional en **B.Cu** y lleva tres puentes aislados por arriba. Los pads del ESP32 miden **1,92 × 3,70 mm**. Los conectores de 2,54 mm usan pads oblongos de hasta **1,98 × 2,90 mm**. El plano marca pin 1, polaridades y entradas de cables. [Plano de montaje](img/PCB_R03.2_montaje.svg)
 
 1. Cargá el SVG de quemado como relleno. El negro es lo que se elimina del cobre, incluida la zona de antena. [Quemado del cobre](laser/R03.2_01_QUEMADO_COBRE.svg)

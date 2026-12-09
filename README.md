@@ -67,7 +67,7 @@ El secundario aislado de 24 VCA alimenta las dos válvulas mediante contactos CO
 
 - [Proyecto KiCad R03.2 y reportes de verificación](docs/Riego_KiCad_R03.2_XL4015.zip) · [Modelo STEP](docs/3d/Riego_R03.2_ensamblado.step)
 - [Plano de montaje visto desde arriba](docs/img/PCB_R03.2_montaje.svg) · [Vista del cobre retenido](docs/img/PCB_R03.2_cobre.svg)
-- [Quemado del cobre](docs/laser/R03.2_01_QUEMADO_COBRE.svg) y [círculos de taladro](docs/laser/R03.2_02_TALADROS.svg)
+- [Quemado del cobre](docs/laser/R03.2_01_QUEMADO_COBRE.svg), [círculos de taladro](docs/laser/R03.2_02_TALADROS.svg) y [guía para generar los archivos de láser](docs/flujo-laser-pcb.md)
 - [Plano general de alimentación y control](docs/img/circuito-general.svg)
 - [Cableado, conexiones de campo y pruebas de banco](docs/cableado.md)
 
